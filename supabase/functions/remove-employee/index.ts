@@ -35,7 +35,6 @@ Deno.serve(async req => {
     const { data: target, error: targetError } = await admin.from("profiles").select("user_id,company_id,role,first_name,last_name").eq("user_id", targetId).maybeSingle();
     if (targetError) return reply(500, { ok: false, error: "Mitarbeiter konnte nicht geprüft werden." }, headers);
     if (!target || target.company_id !== adminProfile.company_id) return reply(404, { ok: false, error: "Mitarbeiter wurde nicht gefunden." }, headers);
-    if (target.role === "admin") return reply(403, { ok: false, error: "Andere Admin-Konten können hier nicht entfernt werden." }, headers);
 
     const payroll = await admin.from("payroll_documents").select("storage_path").eq("employee_id", targetId);
     if (payroll.error) return reply(500, { ok: false, error: "Dokumente konnten nicht geprüft werden; es wurde nichts gelöscht." }, headers);
