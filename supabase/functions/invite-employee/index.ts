@@ -107,7 +107,9 @@ Deno.serve(async (req) => {
       if (existingUser || data.users.length < 500) break;
     }
 
+    const redirectTo = origin || "https://personalpilot.vercel.app";
     let invitedUser: any = null;
+    let resendOnly = false;
     if (existingUser) {
       const { data: existingProfile, error: existingProfileError } = await admin
         .from("profiles")
@@ -120,31 +122,48 @@ Deno.serve(async (req) => {
         return reply(500, { ok: false, error: "Vorhandenes Mitarbeiterprofil konnte nicht geprüft werden." }, headers);
       }
 
+      // Never attach an existing account from another company or an unrelated
+      // account. A same-company employee can request a fresh activation/reset link.
+      const isSameEmployee = existingProfile?.company_id === profile.company_id &&
+        existingProfile?.role === "employee" && existingProfile?.active === true;
       if (existingUser.email_confirmed_at || existingUser.confirmed_at || existingUser.last_sign_in_at) {
-        if (existingProfile?.company_id === profile.company_id && existingProfile?.role === "employee" && existingProfile?.active === true) {
-          return reply(409, { ok: false, error: "Dieser Mitarbeiter ist bereits aktiviert. Bitte nutze die Passwort-zurücksetzen-Funktion statt einer neuen Einladung." }, headers);
+        if (!isSameEmployee) {
+          return reply(409, { ok: false, error: "Diese E-Mail-Adresse gehört bereits zu einem anderen oder nicht passenden Konto. Es wurde nichts verändert." }, headers);
         }
-        return reply(409, { ok: false, error: "Diese E-Mail-Adresse gehört bereits zu einem bestehenden Konto. Es wurde nichts verändert." }, headers);
-      }
 
-      // An unconfirmed account is a pending invitation. Supabase can issue a
-      // fresh invitation for this address; keep the same Auth user ID.
-      const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
-        data: { first_name: first, last_name: last },
-        redirectTo: origin === "https://personalpilot.vercel.app" ? origin : "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",
-      });
-      if (error || !data.user) {
-        console.error("Pending invite resend failed:", error?.message || "No user returned");
-        return reply(409, {
-          ok: false,
-          error: "Es gibt bereits eine offene Einladung, aber Supabase konnte sie nicht erneut versenden. Bitte prüfe den Auth-Benutzerstatus oder sende die Einladung im Supabase-Dashboard erneut.",
+        const { error } = await caller.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) {
+          console.error("Password reset email request failed:", error.message);
+          return reply(400, { ok: false, error: "Der neue Passwort-Link konnte nicht angefordert werden. Bitte später erneut versuchen." }, headers);
+        }
+        return reply(200, {
+          ok: true,
+          success: true,
+          message: "Password reset email sent",
+          action: "password_reset",
         }, headers);
       }
-      invitedUser = data.user;
+
+      // Existing, unconfirmed signup: resend its confirmation email instead
+      // of attempting to create a second Auth user with the same address.
+      const { error } = await caller.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: redirectTo },
+      });
+      if (error) {
+        console.error("Pending signup resend failed:", error.message);
+        return reply(400, {
+          ok: false,
+          error: "Der Aktivierungslink konnte nicht erneut versendet werden. Bitte kurz warten und erneut versuchen.",
+        }, headers);
+      }
+      invitedUser = existingUser;
+      resendOnly = true;
     } else {
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { first_name: first, last_name: last },
-        redirectTo: origin === "https://personalpilot.vercel.app" ? origin : "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",
+        redirectTo,
       });
       if (error || !data.user) {
         console.error("Invite creation failed:", error?.message || "No user returned");
@@ -153,7 +172,7 @@ Deno.serve(async (req) => {
       invitedUser = data.user;
     }
 
-    const { data: savedProfile, error: profileSaveError } = await admin
+    if (!resendOnly) {\n    const { data: savedProfile, error: profileSaveError } = await admin
       .from("profiles")
       .upsert({
         user_id: invitedUser.id,
@@ -174,7 +193,7 @@ Deno.serve(async (req) => {
       return reply(500, { ok: false, error: "Einladung wurde möglicherweise versendet, aber das Mitarbeiterprofil konnte nicht gespeichert werden. Bitte nicht erneut einladen, bevor der Mitarbeiterstatus geprüft wurde." }, headers);
     }
 
-    return reply(201, { ok: true, success: true, message: existingUser ? "Invitation resent" : "Employee invited" }, headers);
+    }\n\n    return reply(existingUser ? 200 : 201, { ok: true, success: true, message: existingUser ? "Invitation link resent" : "Employee invited", action: existingUser ? "invite_resent" : "invited" }, headers);
   } catch (error) {
     console.error("Unexpected invite error:", error instanceof Error ? error.message : String(error));
     return reply(500, { ok: false, error: "Interner Fehler beim Erstellen der Einladung." }, headers);
