@@ -24,8 +24,8 @@ if parser.duplicates:
     raise SystemExit("Duplicate HTML ids: " + ", ".join(sorted(set(parser.duplicates))))
 
 scripts = []
-for match in re.finditer(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", source, re.I):
-    if re.search(r"type=['\\\"]module['\\\"]", match.group(1), re.I):
+for match in re.finditer(r"<script\b([^>]*)>([\s\S]*?)</script>", source, re.I):
+    if re.search(r"type=["']module["']", match.group(1), re.I):
         scripts.append(match.group(2))
 if len(scripts) != 1:
     raise SystemExit(f"Expected exactly one inline module script, found {len(scripts)}")
