@@ -35,7 +35,7 @@ Deno.serve(async req => {
   if (req.method !== "POST") return reply(405, { ok: false, error: "Method not allowed" }, headers);
 
   try {
-    const token = (req.headers.get("authorization") || "").match(/^Bearer\\s+(\\S+)$/i)?.[1];
+    const token = (req.headers.get("authorization") || "").match(/^Bearer\s+(\S+)$/i)?.[1];
     if (!token) return reply(401, { ok: false, error: "Bitte erneut anmelden." }, headers);
 
     const caller = createClient(url, publicKey, { auth: { autoRefreshToken: false, persistSession: false } });
