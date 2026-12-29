@@ -18,7 +18,7 @@ const configuredOrigins = (Deno.env.get("INVITE_ALLOWED_ORIGINS") || "")
   .split(",").map((x) => x.trim().replace(/\/$/, "")).filter(Boolean);
 const defaultOrigins = [
   "https://personalpilot.vercel.app",
-  "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",
+  "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",\n  "https://personalpilot-fk731pnwa-patrykfedo98-3057.vercel.app",
 ];
 const origins = configuredOrigins.length ? configuredOrigins : defaultOrigins;
 const admin = url && secret ? createClient(url, secret, {
@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
       // fresh invitation for this address; keep the same Auth user ID.
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { first_name: first, last_name: last },
-        redirectTo: origin || origins[0],
+        redirectTo: origin === "https://personalpilot.vercel.app" ? origin : "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",
       });
       if (error || !data.user) {
         console.error("Pending invite resend failed:", error?.message || "No user returned");
@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
     } else {
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { first_name: first, last_name: last },
-        redirectTo: origin || origins[0],
+        redirectTo: origin === "https://personalpilot.vercel.app" ? origin : "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",
       });
       if (error || !data.user) {
         console.error("Invite creation failed:", error?.message || "No user returned");
