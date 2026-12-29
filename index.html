@@ -188,7 +188,7 @@ async function loadMessages(){
  const q=await db.from('company_messages').select('id,title,body,sender_id,created_at').order('created_at',{ascending:false}).limit(100);
  if(q.error){$('messagelist').innerHTML='<div class="notice">Nachrichten konnten nicht geladen werden: '+esc(q.error.message)+'</div>';return}
  const rows=q.data||[];if(!rows.length){$('messagelist').innerHTML='<div class="empty">Noch keine Mitteilungen vorhanden.</div>';return}
- const ids=[...new Set(rows.map(x=>x.sender_id))];const p=await db.from('profiles').select('user_id,first_name,last_name').in('user_id',ids);const names={};(p.data||[]).forEach(x=>names[x.user_id]=x.first_name+' '+x.last_name);
+ const ids=[...new Set(rows.map(x=>x.sender_id).filter(Boolean))];const p=await db.from('profiles').select('user_id,first_name,last_name').in('user_id',ids);const names={};(p.data||[]).forEach(x=>names[x.user_id]=x.first_name+' '+x.last_name);
  $('messagelist').innerHTML=rows.map(x=>'<article class="panel" style="padding:16px;margin:12px 0"><div class="row"><h3 style="margin:0">'+esc(x.title)+'</h3><span class="muted">'+new Date(x.created_at).toLocaleString('de-DE')+'</span></div><p style="white-space:pre-wrap;line-height:1.55">'+esc(x.body)+'</p><div class="muted">Von '+esc(names[x.sender_id]||'Autohaus Gossenns')+'</div></article>').join('');
 }
 async function postMessage(e){
@@ -214,9 +214,15 @@ async function enablePush(){
   let sub=await reg.pushManager.getSubscription();
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
   const j=sub.toJSON();
-  const result=await db.from('push_subscriptions').upsert({user_id:user.id,company_id:profile.company_id,endpoint:sub.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device_label:navigator.userAgent.slice(0,180),updated_at:new Date().toISOString()},{onConflict:'endpoint'});
+  if(!j.keys?.p256dh||!j.keys?.auth)throw new Error('Der Browser hat keine gültigen Push-Schlüssel geliefert.');
+  const record={user_id:user.id,company_id:profile.company_id,endpoint:sub.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device_label:navigator.userAgent.slice(0,180),updated_at:new Date().toISOString()};
+  const existing=await db.from('push_subscriptions').select('id').eq('user_id',user.id).eq('endpoint',sub.endpoint).maybeSingle();
+  if(existing.error)throw existing.error;
+  const result=existing.data
+    ? await db.from('push_subscriptions').update(record).eq('id',existing.data.id)
+    : await db.from('push_subscriptions').insert(record);
   if(result.error)throw result.error;
-  out.textContent='Push ist auf diesem Gerät aktiviert.';
+  out.textContent='Dieses Gerät ist für Push registriert. Der Versanddienst muss serverseitig noch eingerichtet werden.';
  }catch(err){out.textContent=err?.message||'Push-Einrichtung fehlgeschlagen.'}
  finally{btn.disabled=false}
 }
