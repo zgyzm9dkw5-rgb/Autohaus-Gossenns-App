@@ -21,6 +21,8 @@ create unique index if not exists work_sessions_one_open_per_employee_idx
 
 alter table public.work_sessions enable row level security;
 
+grant select, insert, update on public.work_sessions to authenticated;
+
 drop policy if exists work_sessions_read_own_or_admin on public.work_sessions;
 create policy work_sessions_read_own_or_admin
 on public.work_sessions for select to authenticated
@@ -60,6 +62,8 @@ create index if not exists company_messages_company_created_idx
   on public.company_messages(company_id, created_at desc);
 
 alter table public.company_messages enable row level security;
+
+grant select, insert, delete on public.company_messages to authenticated;
 
 drop policy if exists company_messages_read_active_company on public.company_messages;
 create policy company_messages_read_active_company
