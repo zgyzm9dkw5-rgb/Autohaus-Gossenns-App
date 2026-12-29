@@ -172,7 +172,8 @@ Deno.serve(async (req) => {
       invitedUser = data.user;
     }
 
-    if (!resendOnly) {\n    const { data: savedProfile, error: profileSaveError } = await admin
+    if (!resendOnly) {
+    const { data: savedProfile, error: profileSaveError } = await admin
       .from("profiles")
       .upsert({
         user_id: invitedUser.id,
@@ -193,7 +194,9 @@ Deno.serve(async (req) => {
       return reply(500, { ok: false, error: "Einladung wurde möglicherweise versendet, aber das Mitarbeiterprofil konnte nicht gespeichert werden. Bitte nicht erneut einladen, bevor der Mitarbeiterstatus geprüft wurde." }, headers);
     }
 
-    }\n\n    return reply(existingUser ? 200 : 201, { ok: true, success: true, message: existingUser ? "Invitation link resent" : "Employee invited", action: existingUser ? "invite_resent" : "invited" }, headers);
+    }
+
+    return reply(existingUser ? 200 : 201, { ok: true, success: true, message: existingUser ? "Invitation link resent" : "Employee invited", action: existingUser ? "invite_resent" : "invited" }, headers);
   } catch (error) {
     console.error("Unexpected invite error:", error instanceof Error ? error.message : String(error));
     return reply(500, { ok: false, error: "Interner Fehler beim Erstellen der Einladung." }, headers);
