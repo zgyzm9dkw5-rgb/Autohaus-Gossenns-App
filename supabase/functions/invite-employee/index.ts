@@ -1,29 +1,29 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const url = Deno.env.get("SUPABASE_URL") || "";
-const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS") || "{}";
-let secretKeys: Record<string, string> = {};
-try {
-  secretKeys = JSON.parse(secretKeysRaw);
-} catch {
-  throw new Error("SUPABASE_SECRET_KEYS is not valid JSON");
-}
-const keyName = Deno.env.get("INVITE_SECRET_KEY_NAME") || "default";
-const secret = secretKeys[keyName];
 const publishableKey =
   Deno.env.get("SUPABASE_ANON_KEY") ||
   Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ||
   "";
-const origins = (Deno.env.get("INVITE_ALLOWED_ORIGINS") || "")
-  .split(",").map((x) => x.trim().replace(/\/$/, "")).filter(Boolean);
-
-if (!url || typeof secret !== "string" || !secret || !publishableKey || !origins.length) {
-  throw new Error("Missing function configuration: URL, API keys, or allowed origins");
+// Supabase may expose the newer named secret-key map or the legacy service-role key.
+let secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+try {
+  const configured = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+  const keyName = Deno.env.get("INVITE_SECRET_KEY_NAME") || "default";
+  if (typeof configured?.[keyName] === "string" && configured[keyName]) secret = configured[keyName];
+} catch {
+  console.error("Could not parse SUPABASE_SECRET_KEYS; using service-role fallback.");
 }
-
-const admin = createClient(url, secret, {
+const configuredOrigins = (Deno.env.get("INVITE_ALLOWED_ORIGINS") || "")
+  .split(",").map((x) => x.trim().replace(/\/$/, "")).filter(Boolean);
+const defaultOrigins = [
+  "https://personalpilot.vercel.app",
+  "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",
+];
+const origins = configuredOrigins.length ? configuredOrigins : defaultOrigins;
+const admin = url && secret ? createClient(url, secret, {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-});
+}) : null;
 
 const reply = (status: number, body: Record<string, unknown>, headers: Headers) =>
   new Response(JSON.stringify(body), { status, headers });
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
 
-  if (origin && !origins.includes(origin)) return reply(403, { ok: false, error: "Origin not allowed" }, headers);
+  if (!url || !secret || !publishableKey || !admin) return reply(500, { ok: false, error: "Einladungsdienst ist nicht vollständig konfiguriert. Bitte Administrator informieren." }, headers);\n  if (origin && !origins.includes(origin)) return reply(403, { ok: false, error: "Origin not allowed" }, headers);
   if (req.method === "OPTIONS") {
     if (!origin || !origins.includes(origin)) return reply(403, { ok: false, error: "Origin required" }, headers);
     return new Response(null, { status: 204, headers });
@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
       // fresh invitation for this address; keep the same Auth user ID.
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { first_name: first, last_name: last },
-        redirectTo: origins[0],
+        redirectTo: origin || origins[0],
       });
       if (error || !data.user) {
         console.error("Pending invite resend failed:", error?.message || "No user returned");
@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
     } else {
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { first_name: first, last_name: last },
-        redirectTo: origins[0],
+        redirectTo: origin || origins[0],
       });
       if (error || !data.user) {
         console.error("Invite creation failed:", error?.message || "No user returned");
