@@ -109,7 +109,6 @@ Deno.serve(async (req) => {
 
     const redirectTo = origin || "https://personalpilot.vercel.app";
     let invitedUser: any = null;
-    let resendOnly = false;
     if (existingUser) {
       const { data: existingProfile, error: existingProfileError } = await admin
         .from("profiles")
@@ -159,7 +158,6 @@ Deno.serve(async (req) => {
         }, headers);
       }
       invitedUser = existingUser;
-      resendOnly = true;
     } else {
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { first_name: first, last_name: last },
@@ -172,7 +170,6 @@ Deno.serve(async (req) => {
       invitedUser = data.user;
     }
 
-    if (!resendOnly) {
     const { data: savedProfile, error: profileSaveError } = await admin
       .from("profiles")
       .upsert({
@@ -194,7 +191,6 @@ Deno.serve(async (req) => {
       return reply(500, { ok: false, error: "Einladung wurde möglicherweise versendet, aber das Mitarbeiterprofil konnte nicht gespeichert werden. Bitte nicht erneut einladen, bevor der Mitarbeiterstatus geprüft wurde." }, headers);
     }
 
-    }
 
     return reply(existingUser ? 200 : 201, { ok: true, success: true, message: existingUser ? "Invitation link resent" : "Employee invited", action: existingUser ? "invite_resent" : "invited" }, headers);
   } catch (error) {
