@@ -18,9 +18,10 @@ const configuredOrigins = (Deno.env.get("INVITE_ALLOWED_ORIGINS") || "")
   .split(",").map((x) => x.trim().replace(/\/$/, "")).filter(Boolean);
 const defaultOrigins = [
   "https://personalpilot.vercel.app",
-  "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",\n  "https://personalpilot-fk731pnwa-patrykfedo98-3057.vercel.app",
+  "https://personalpilot-git-rebuild-stable-foundation-patrykfedo98-3057.vercel.app",
+  "https://personalpilot-fk731pnwa-patrykfedo98-3057.vercel.app",
 ];
-const origins = configuredOrigins.length ? configuredOrigins : defaultOrigins;
+const origins = [...new Set([...configuredOrigins, ...defaultOrigins])];
 const admin = url && secret ? createClient(url, secret, {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
 }) : null;
@@ -42,7 +43,8 @@ Deno.serve(async (req) => {
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
 
-  if (!url || !secret || !publishableKey || !admin) return reply(500, { ok: false, error: "Einladungsdienst ist nicht vollständig konfiguriert. Bitte Administrator informieren." }, headers);\n  if (origin && !origins.includes(origin)) return reply(403, { ok: false, error: "Origin not allowed" }, headers);
+  if (!url || !secret || !publishableKey || !admin) return reply(500, { ok: false, error: "Einladungsdienst ist nicht vollständig konfiguriert. Bitte Administrator informieren." }, headers);
+  if (origin && !origins.includes(origin)) return reply(403, { ok: false, error: "Origin not allowed" }, headers);
   if (req.method === "OPTIONS") {
     if (!origin || !origins.includes(origin)) return reply(403, { ok: false, error: "Origin required" }, headers);
     return new Response(null, { status: 204, headers });
