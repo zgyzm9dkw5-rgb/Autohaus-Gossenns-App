@@ -50,7 +50,7 @@ with check (
 create table if not exists public.company_messages (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete cascade,
-  sender_id uuid not null references auth.users(id) on delete restrict,
+  sender_id uuid references auth.users(id) on delete set null,
   title text not null check (char_length(title) between 1 and 160),
   body text not null check (char_length(body) between 1 and 5000),
   created_at timestamptz not null default now()
