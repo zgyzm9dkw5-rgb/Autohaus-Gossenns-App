@@ -123,28 +123,36 @@ Deno.serve(async (req) => {
 
       // Never attach an existing account from another company or an unrelated
       // account. A same-company employee can request a fresh activation/reset link.
-      const isSameEmployee = existingProfile?.company_id === profile.company_id &&
-        existingProfile?.role === "employee" && existingProfile?.active === true;
-      if (existingUser.email_confirmed_at || existingUser.confirmed_at || existingUser.last_sign_in_at) {
-        if (!isSameEmployee) {
-          return reply(409, { ok: false, error: "Diese E-Mail-Adresse gehört bereits zu einem anderen oder nicht passenden Konto. Es wurde nichts verändert." }, headers);
-        }
+      const isSameCompanyActiveAccount = existingProfile?.company_id === profile.company_id &&
+        existingProfile?.active === true &&
+        (existingProfile?.role === "employee" || existingProfile?.role === "admin");
+      if (!isSameCompanyActiveAccount) {
+        return reply(409, {
+          ok: false,
+          error: "Diese E-Mail-Adresse gehört bereits zu einem anderen, inaktiven oder nicht passenden Konto. Es wurde nichts verändert.",
+        }, headers);
+      }
 
+      // An existing admin account must never be converted into an employee.
+      // Existing active accounts can safely receive another recovery link.
+      if (existingUser.email_confirmed_at || existingUser.confirmed_at || existingUser.last_sign_in_at) {
         const { error } = await caller.auth.resetPasswordForEmail(email, { redirectTo });
         if (error) {
           console.error("Password reset email request failed:", error.message);
-          return reply(400, { ok: false, error: "Der neue Passwort-Link konnte nicht angefordert werden. Bitte später erneut versuchen." }, headers);
+          return reply(400, { ok: false, error: "Der Wiederherstellungslink konnte nicht angefordert werden. Bitte später erneut versuchen." }, headers);
         }
         return reply(200, {
           ok: true,
           success: true,
-          message: "Password reset email sent",
-          action: "password_reset",
+          message: existingProfile.role === "admin"
+            ? "Existing admin account recovery email sent"
+            : "Employee password reset email sent",
+          action: existingProfile.role === "admin" ? "account_recovery" : "password_reset",
         }, headers);
       }
 
-      // Existing, unconfirmed signup: resend its confirmation email instead
-      // of attempting to create a second Auth user with the same address.
+      // Existing, unconfirmed account: resend its activation email. The account
+      // and its existing role/profile remain unchanged; no duplicate is created.
       const { error } = await caller.auth.resend({
         type: "signup",
         email,
@@ -156,6 +164,9 @@ Deno.serve(async (req) => {
           ok: false,
           error: "Der Aktivierungslink konnte nicht erneut versendet werden. Bitte kurz warten und erneut versuchen.",
         }, headers);
+      }
+      if (existingProfile.role === "admin") {
+        return reply(200, { ok: true, success: true, message: "Admin account activation email resent", action: "account_recovery_resent" }, headers);
       }
       invitedUser = existingUser;
     } else {
