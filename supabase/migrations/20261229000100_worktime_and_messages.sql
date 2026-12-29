@@ -21,7 +21,9 @@ create unique index if not exists work_sessions_one_open_per_employee_idx
 
 alter table public.work_sessions enable row level security;
 
-grant select, insert, update on public.work_sessions to authenticated;
+grant select, insert on public.work_sessions to authenticated;
+revoke update on public.work_sessions from authenticated;
+grant update (ended_at) on public.work_sessions to authenticated;
 
 drop policy if exists work_sessions_read_own_or_admin on public.work_sessions;
 create policy work_sessions_read_own_or_admin
