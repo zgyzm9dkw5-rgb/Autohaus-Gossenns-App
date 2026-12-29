@@ -170,22 +170,33 @@ function hoursLabel(ms){const mins=Math.floor(ms/60000);return Math.floor(mins/6
 function localStartOfWeek(now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d}
 async function loadWorktime(){
  try{
-  const [q,openQuery]=await Promise.all([
-   db.from('work_sessions').select('id,employee_id,started_at,ended_at').order('started_at',{ascending:false}).limit(500),
-   db.from('work_sessions').select('id,started_at').eq('employee_id',user.id).is('ended_at',null).maybeSingle()
-  ]);
-  if(q.error){$('timelist').innerHTML='<div class="notice">Arbeitszeiten konnten nicht geladen werden: '+esc(q.error.message)+'</div>';return}
-  if(openQuery.error){$('clockmsg').textContent='Aktueller Arbeitsstatus konnte nicht geprüft werden: '+openQuery.error.message;return}
-  const rows=q.data||[],open=openQuery.data,now=new Date(),weekStart=localStartOfWeek(now),monthStart=new Date(now.getFullYear(),now.getMonth(),1);
+  const now=new Date(),weekStart=localStartOfWeek(now),monthStart=new Date(now.getFullYear(),now.getMonth(),1),rangeStart=weekStart<monthStart?weekStart:monthStart,rangeIso=rangeStart.toISOString();
+  const openQuery=db.from('work_sessions').select('id,started_at').eq('employee_id',user.id).is('ended_at',null).maybeSingle();
+  let rows=[],offset=0,queryError=null;
+  while(true){
+   let query=db.from('work_sessions').select('id,employee_id,started_at,ended_at').or('started_at.gte.'+rangeIso+',ended_at.gte.'+rangeIso+',ended_at.is.null').order('started_at',{ascending:false}).range(offset,offset+999);
+   if(profile.role==='employee')query=query.eq('employee_id',user.id);
+   else query=query.eq('company_id',profile.company_id);
+   const page=await query;
+   if(page.error){queryError=page.error;break}
+   rows=rows.concat(page.data||[]);
+   if(!page.data||page.data.length<1000)break;
+   offset+=1000;
+  }
+  const openResult=await openQuery;
+  if(queryError){$('timelist').innerHTML='<div class="notice">Arbeitszeiten konnten nicht geladen werden: '+esc(queryError.message)+'</div>';return}
+  if(openResult.error){$('clockmsg').textContent='Aktueller Arbeitsstatus konnte nicht geprüft werden: '+openResult.error.message;return}
+  const open=openResult.data;
   $('clockstatus').textContent=open?'Arbeitszeit läuft':'Nicht eingestempelt';
-  $('clockdetail').textContent=open?'Seit '+new Date(open.started_at).toLocaleString('de-DE'):'Du hast aktuell keine offene Buchung.';
+  $('clockdetail').textContent=open?'Seit '+new Date(open.started_at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'Du hast aktuell keine offene Buchung.';
   $('clockin').disabled=!!open;$('clockout').disabled=!open;
   const totalFrom=(from)=>rows.reduce((sum,x)=>{const start=new Date(x.started_at),end=x.ended_at?new Date(x.ended_at):now;if(start>=from&&start<=now)return sum+Math.max(0,end-start);if(start<from&&end>from)return sum+Math.max(0,end-from);return sum},0);
   $('weekhours').textContent=hoursLabel(totalFrom(weekStart));
   $('monthhours').textContent=hoursLabel(totalFrom(monthStart));
-  if(!rows.length){$('timelist').innerHTML='<div class="empty">Noch keine Arbeitszeiten erfasst.</div>';return}
+  if(!rows.length){$('timelist').innerHTML='<div class="empty">Noch keine Arbeitszeiten in diesem Zeitraum erfasst.</div>';return}
   let names={};if(profile.role==='admin'){const p=await db.from('profiles').select('user_id,first_name,last_name').eq('company_id',profile.company_id).eq('active',true);if(p.error){$('timelist').innerHTML='<div class="notice">Mitarbeiternamen konnten nicht geladen werden: '+esc(p.error.message)+'</div>';return}(p.data||[]).forEach(x=>names[x.user_id]=x.first_name+' '+x.last_name)}
-  $('timelist').innerHTML='<table><thead><tr><th>Mitarbeiter</th><th>Beginn</th><th>Ende</th><th>Dauer</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(names[x.employee_id]||(x.employee_id===user.id?'Du':'Mitarbeiter'))+'</td><td>'+new Date(x.started_at).toLocaleString('de-DE')+'</td><td>'+(x.ended_at?new Date(x.ended_at).toLocaleString('de-DE'):'<span class="pill wait">Läuft</span>')+'</td><td>'+durationLabel(x.started_at,x.ended_at)+'</td></tr>').join('')+'</tbody></table>';
+  const recent=rows.slice(0,25);
+  $('timelist').innerHTML='<table><thead><tr><th>Mitarbeiter</th><th>Beginn</th><th>Ende</th><th>Dauer</th></tr></thead><tbody>'+recent.map(x=>'<tr><td>'+esc(names[x.employee_id]||(x.employee_id===user.id?'Du':'Mitarbeiter'))+'</td><td>'+new Date(x.started_at).toLocaleString('de-DE')+'</td><td>'+(x.ended_at?new Date(x.ended_at).toLocaleString('de-DE'):'<span class="pill wait">Läuft</span>')+'</td><td>'+durationLabel(x.started_at,x.ended_at)+'</td></tr>').join('')+'</tbody></table><p class="muted" style="padding:0 12px">Zeitraum: seit '+rangeStart.toLocaleDateString('de-DE')+' · '+recent.length+' von '+rows.length+' Buchungen</p>';
  }catch(err){$('clockmsg').textContent='Arbeitszeit konnte nicht aktualisiert werden: '+(err?.message||'Verbindungsfehler')}
 }
 async function clockIn(){
