@@ -35,7 +35,7 @@ on public.work_sessions for insert to authenticated
 with check (
   employee_id = (select auth.uid())
   and ended_at is null
-  and public.is_active_company_employee(company_id, employee_id)
+  and exists (select 1 from public.profiles p where p.user_id = (select auth.uid()) and p.company_id = work_sessions.company_id and p.active = true)
 );
 
 drop policy if exists work_sessions_end_own on public.work_sessions;
@@ -72,7 +72,7 @@ on public.company_messages for insert to authenticated
 with check (
   sender_id = (select auth.uid())
   and public.is_company_admin(company_id)
-  and public.is_active_company_employee(company_id, sender_id)
+  and exists (select 1 from public.profiles p where p.user_id = (select auth.uid()) and p.company_id = company_messages.company_id and p.active = true)
 );
 
 drop policy if exists company_messages_admin_delete on public.company_messages;
