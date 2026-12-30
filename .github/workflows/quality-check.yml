@@ -2,7 +2,7 @@ name: App quality checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, "qa/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -23,3 +23,10 @@ jobs:
           node-version: "22"
       - name: Validate HTML IDs and JavaScript syntax
         run: python scripts/check_app.py
+
+      - name: Test employee access security and recovery
+        run: node tests/employee-access.mjs
+      - name: Test leave calculation and administrator UI
+        run: |
+          node tests/leave-regression.mjs index.html
+          node tests/leave-admin-ui.mjs index.html

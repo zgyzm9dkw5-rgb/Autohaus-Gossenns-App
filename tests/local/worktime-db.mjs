@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// Run only with an unused loopback port and fresh local PG directory. No real data or external services.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve,dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const entry=process.env.EMBEDDED_POSTGRES_ENTRY;if(!entry)throw Error('Set EMBEDDED_POSTGRES_ENTRY to embedded-postgres/dist/index.js');
+const {default:EmbeddedPostgres}=await import(pathToFileURL(entry).href);
+const proposal=resolve(process.argv[2]||'personalpilot-worktime-proposal.sql');
+const pg=new EmbeddedPostgres({databaseDir:resolve(process.argv[3]||dirname(proposal)+'/local-pg'),user:'postgres',password:'synthetic-local-tests-only',port:Number(process.env.PG_TEST_PORT||15435),persistent:false,autoRehydrateSymlinks:true,initdbFlags:['--locale=C','--encoding=UTF8'],postgresFlags:['-h','127.0.0.1','-k',''],onLog:()=>{}});
+let c,c2;
+const a='10000000-0000-0000-0000-000000000001',b='10000000-0000-0000-0000-000000000002',emp='20000000-0000-0000-0000-000000000001',boss='20000000-0000-0000-0000-000000000002',other='20000000-0000-0000-0000-000000000003',inactive='20000000-0000-0000-0000-000000000004';
+const asOn=async(client,uid,body,role='authenticated')=>{await client.query('begin');try{await client.query('set local role '+role);await client.query("select set_config('request.jwt.claim.sub',$1,true)",[uid||'']);const r=await body();await client.query('commit');return r;}catch(e){await client.query('rollback');throw e;}};
+const as=(uid,body,role)=>asOn(c,uid,body,role);
+const reject=(fn,code)=>assert.rejects(fn,e=>e.code===code);
+const start=(client,uid,company,employee)=>asOn(client,uid,()=>client.query('insert into public.work_sessions(company_id,employee_id) values($1,$2) returning *',[company,employee]));
+const finish=(client,uid,id)=>asOn(client,uid,()=>client.query("update public.work_sessions set ended_at='2099-12-31' where id=$1 and ended_at is null returning *",[id]));
+try{
+ await pg.initialise();await pg.start();c=pg.getPgClient();await c.connect();
+ await c.query(`
+ create role anon;create role authenticated;create schema auth;grant usage on schema auth to anon,authenticated;
+ create function auth.uid() returns uuid language sql stable as $uid$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$uid$;
+ create table auth.users(id uuid primary key);
+ create table public.companies(id uuid primary key);
+ create table public.profiles(user_id uuid primary key references auth.users(id), company_id uuid not null references public.companies(id),role text not null,active boolean not null default true);
+ create table public.work_sessions(id uuid primary key default gen_random_uuid(),company_id uuid not null references public.companies(id) on delete cascade,employee_id uuid not null references auth.users(id) on delete cascade,started_at timestamptz not null default now(),ended_at timestamptz,note text,created_at timestamptz not null default now(),check(ended_at is null or ended_at>=started_at));
+ create unique index work_sessions_one_open_per_employee_idx on public.work_sessions(employee_id) where ended_at is null;
+ create function public.is_company_admin(target_company uuid) returns boolean language sql stable security definer set search_path='' as $f$select exists(select 1 from public.profiles p where p.user_id=(select auth.uid()) and p.company_id=target_company and p.role='admin' and p.active=true)$f$;
+ create function public.is_active_company_employee(target_company uuid,target_employee uuid) returns boolean language sql stable security definer set search_path='' as $f$select exists(select 1 from public.profiles p where p.user_id=target_employee and p.company_id=target_company and p.active=true)$f$;
+ grant select,insert,update,delete on all tables in schema public to authenticated;
+ alter table public.profiles enable row level security;create policy profile_read on public.profiles for select to authenticated using(user_id=(select auth.uid()) or public.is_company_admin(company_id));
+ alter table public.work_sessions enable row level security;
+ create policy work_sessions_insert_own on public.work_sessions for insert to authenticated with check(employee_id=(select auth.uid()) and ended_at is null and exists(select 1 from public.profiles p where p.user_id=(select auth.uid()) and p.company_id=work_sessions.company_id and p.active=true));
+ create policy work_sessions_end_own on public.work_sessions for update to authenticated using(employee_id=(select auth.uid()) and ended_at is null) with check(employee_id=(select auth.uid()) and public.is_active_company_employee(company_id,employee_id));
+ create policy work_sessions_read_own_or_admin on public.work_sessions for select to authenticated using(employee_id=(select auth.uid()) or public.is_company_admin(company_id));
+ `);
+ await c.query('insert into auth.users values($1),($2),($3),($4)',[emp,boss,other,inactive]);
+ await c.query('insert into public.companies values($1),($2)',[a,b]);
+ await c.query("insert into public.profiles values($1,$5,'employee',true),($2,$5,'admin',true),($3,$6,'employee',true),($4,$5,'employee',false)",[emp,boss,other,inactive,a,b]);
+ await c.query(readFileSync(proposal,'utf8'));
+ const before=(await c.query('select clock_timestamp() as now')).rows[0].now;
+ const inserted=(await as(emp,()=>c.query("insert into public.work_sessions(company_id,employee_id,started_at,created_at,note) values($1,$2,'2000-01-01','2099-01-01','test') returning *",[a,emp]))).rows[0];
+ const after=(await c.query('select clock_timestamp() as now')).rows[0].now;
+ assert(inserted.started_at>=before&&inserted.started_at<=after);assert.equal(+inserted.started_at,+inserted.created_at);assert.equal(inserted.ended_at,null);
+ await reject(()=>start(c,emp,a,emp),'23505');
+ await reject(()=>start(c,emp,b,emp),'42501');
+ await reject(()=>start(c,emp,a,boss),'42501');
+ await reject(()=>start(c,inactive,a,inactive),'42501');
+ await reject(()=>as(emp,()=>c.query("insert into public.work_sessions(company_id,employee_id,ended_at) values($1,$2,'2099-01-01')",[a,emp])),'22023');
+ await reject(()=>as(emp,()=>c.query("update public.work_sessions set started_at='2000-01-01',ended_at='2099-01-01' where id=$1",[inserted.id])),'22023');
+ await reject(()=>as(emp,()=>c.query("update public.work_sessions set note='forged',ended_at='2099-01-01' where id=$1",[inserted.id])),'22023');
+ await reject(()=>as(emp,()=>c.query("update public.work_sessions set ended_at=null where id=$1",[inserted.id])),'22023');
+ assert.equal((await finish(c,other,inserted.id)).rowCount,0);
+ const closeBefore=(await c.query('select clock_timestamp() as now')).rows[0].now;
+ const closed=(await finish(c,emp,inserted.id)).rows[0];
+ const closeAfter=(await c.query('select clock_timestamp() as now')).rows[0].now;
+ assert(closed.ended_at>=closeBefore&&closed.ended_at<=closeAfter);assert.equal(+closed.started_at,+inserted.started_at);assert.equal(closed.note,'test');
+ assert.equal((await finish(c,emp,inserted.id)).rowCount,0);
+ const adminOpen=(await start(c,boss,a,boss)).rows[0];assert.equal((await finish(c,boss,adminOpen.id)).rowCount,1);
+ c2=pg.getPgClient();await c2.connect();
+ const simultaneous=await Promise.allSettled([start(c,emp,a,emp),start(c2,emp,a,emp)]);
+ assert.equal(simultaneous.filter(x=>x.status==='fulfilled').length,1);assert.equal(simultaneous.find(x=>x.status==='rejected').reason.code,'23505');
+ const open=simultaneous.find(x=>x.status==='fulfilled').value.rows[0];
+ const closedRace=await Promise.all([finish(c,emp,open.id),finish(c2,emp,open.id)]);
+ assert.equal(closedRace.reduce((n,x)=>n+x.rowCount,0),1);
+ assert.equal((await c.query('select count(*)::int as n from public.work_sessions where employee_id=$1 and ended_at is null',[emp])).rows[0].n,0);
+ console.log('PASS PostgreSQL: authoritative start/create/end, forged timestamps ignored, immutable fields and close-only action enforced, inactive/spoof/cross-company blocked, employee cannot close other account, admin own clock works, one-open index and concurrent start/close behavior verified.');
+}finally{if(c2)await c2.end();if(c)await c.end();await pg.stop().catch(()=>{});}

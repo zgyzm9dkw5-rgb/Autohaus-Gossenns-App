@@ -125,6 +125,13 @@ html{scroll-behavior:smooth}body{line-height:1.45}button,input,select,textarea{f
 <button id="bulksend" type="button">Liste prüfen und Codes erstellen</button><p id="bulkmsg" aria-live="polite"></p></details><div class="panel hidden" id="codebox" style="padding:16px;margin-bottom:16px"><h3>Persönliche Einmalcodes</h3>
 <p>Nur der jeweiligen Person zeigen. Nach 10 Minuten oder beim Verlassen der Mitarbeiterverwaltung werden die Codes ausgeblendet. Verlorene Codes unten neu ausgeben.</p><div id="codecards"></div>
 <button class="secondary" id="hidecodes">Alle ausblenden</button></div>
+<div class="panel hidden" id="leaveadminpanel" style="padding:14px;margin-bottom:15px">
+<h3>Urlaubskonto bearbeiten</h3><p class="muted">Anspruch und Resturlaub für ein gewähltes Jahr anpassen. Der Standardanspruch des Mitarbeiters bleibt unverändert.</p>
+<form id="leaveadminform"><div class="formgrid"><div class="field"><label for="leaveadminemployee">Mitarbeiter</label><select id="leaveadminemployee" required></select></div>
+<div class="field"><label for="leaveadminyear">Jahr</label><input id="leaveadminyear" type="number" min="1900" max="2200" step="1" required></div>
+<div class="field"><label for="leaveadminentitlement">Urlaubstage im Jahr</label><input id="leaveadminentitlement" type="number" min="0" max="60" step="0.5" required></div>
+<div class="field"><label for="leaveadmincarryover">Resturlaub aus Vorjahren</label><input id="leaveadmincarryover" type="number" min="0" max="365" step="0.5" required></div></div>
+<button id="leaveadminsave" type="submit" disabled>Urlaubskonto speichern</button><p id="leaveadminmsg" role="status" aria-live="polite"></p></form></div>
 <div class="row"><h3>Team</h3><button class="secondary" id="refreshstaff">Aktualisieren</button></div><p id="statusnote" role="status"></p><div id="peoplelist"></div></section>
 </main></div><p id="msg" class="muted"></p></div></div>
 <script type="module">
@@ -173,8 +180,41 @@ function wd(a,b){if(!/^\d{4}-\d{2}-\d{2}$/.test(a)||!/^\d{4}-\d{2}-\d{2}$/.test(
  return n;
 }
 function badge(s){return s==='approved'?'<span class="pill ok">Genehmigt</span>':s==='rejected'?'<span class="pill no">Abgelehnt</span>':'<span class="pill wait">Offen</span>'}
-async function startApp(){if(pending)return;const r=await db.from('profiles').select('*').eq('user_id',user.id).single();if(r.error&&r.error.code!=='PGRST116'){screen('login');$('loginmsg').textContent='Profil konnte nicht geladen werden. Bitte Verbindung prüfen und neu laden.';return}if(!r.data||!r.data.active){$('loginmsg').textContent='Kein aktives Mitarbeiterprofil für dieses Konto gefunden. Bitte Admin kontaktieren.';user=null;screen('login');await db.auth.signOut({scope:'local'});return}profile=r.data;screen('app');$('login').classList.add('hidden');$('app').classList.remove('hidden');$('userbar').classList.remove('hidden');$('who').textContent=profile.first_name+' '+profile.last_name;$('homefirst').textContent=profile.first_name;$('homedate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('welcome').textContent='Willkommen zurück, '+profile.first_name+'.';$('role').textContent=profile.role==='admin'?'Administrator':'Mitarbeiter';$('peopletab').classList.toggle('hidden',profile.role!=='admin');$('admintab').classList.toggle('hidden',profile.role!=='admin');$('profiledetails').textContent=profile.first_name+' '+profile.last_name+' · '+(profile.role==='admin'?'Administrator':'Mitarbeiter')+' · '+(profile.employee_number?'Personalnummer '+profile.employee_number:'');$('uploadbox').classList.toggle('hidden',profile.role!=='admin');$('messagecompose').classList.toggle('hidden',profile.role!=='admin');await Promise.allSettled([balances(),leaves(),payroll(),profile.role==='admin'?staff():Promise.resolve(),loadCalendar()])}
-async function balances(){const y=new Date().getFullYear(),r=await db.from('leave_balances').select('*').eq('employee_id',user.id).eq('year',y).maybeSingle();if(r.error){$('entitlement').textContent='–';$('remaining').textContent='Fehler';return}const entitlement=r.data?Number(r.data.entitlement)+Number(r.data.carryover):Number(profile.annual_leave_days||0);const used=await db.from('leave_requests').select('days,start_date,end_date').eq('employee_id',user.id).eq('status','approved').gte('end_date',y+'-01-01').lte('start_date',y+'-12-31');if(used.error){$('remaining').textContent='Nicht verfügbar';$('entitlement').textContent=entitlement;$('homeleave').textContent=entitlement+' Tage';return}const taken=(used.data||[]).reduce((sum,x)=>sum+(x.start_date<y+'-01-01'||x.end_date>y+'-12-31'?wd(x.start_date<y+'-01-01'?y+'-01-01':x.start_date,x.end_date>y+'-12-31'?y+'-12-31':x.end_date):Number(x.days||0)),0),remaining=Math.max(0,entitlement-taken);$('entitlement').textContent=entitlement;$('remaining').textContent=remaining+' Tage übrig';$('homeleave').textContent=remaining+' / '+entitlement+' Tage';}
+async function startApp(){if(pending)return;const r=await db.from('profiles').select('*').eq('user_id',user.id).single();if(r.error&&r.error.code!=='PGRST116'){screen('login');$('loginmsg').textContent='Profil konnte nicht geladen werden. Bitte Verbindung prüfen und neu laden.';return}if(!r.data||!r.data.active){$('loginmsg').textContent='Kein aktives Mitarbeiterprofil für dieses Konto gefunden. Bitte Admin kontaktieren.';user=null;screen('login');await db.auth.signOut({scope:'local'});return}profile=r.data;
+ if(profile.role==='employee'&&user.app_metadata?.gossenns_org){
+  try{
+   const status=await access({action:'self-status'});
+   if(!status.ready){
+    const number=profile.employee_number||'';
+    user=null;profile=null;await db.auth.signOut({scope:'local'});
+    screen('login');$('email').value=number;enterCode();
+    $('accessmsg').textContent='Freischaltung noch nicht bestätigt. Bitte deinen Einmalcode eingeben oder den Chef um einen neuen Code bitten.';
+    return;
+   }
+  }catch{
+   screen('login');$('loginmsg').textContent='Freischaltung konnte nicht sicher geprüft werden. Bitte Verbindung prüfen und erneut versuchen.';return;
+  }
+ }
+ screen('app');$('login').classList.add('hidden');$('app').classList.remove('hidden');$('userbar').classList.remove('hidden');$('who').textContent=profile.first_name+' '+profile.last_name;$('homefirst').textContent=profile.first_name;$('homedate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('welcome').textContent='Willkommen zurück, '+profile.first_name+'.';$('role').textContent=profile.role==='admin'?'Administrator':'Mitarbeiter';$('peopletab').classList.toggle('hidden',profile.role!=='admin');$('admintab').classList.toggle('hidden',profile.role!=='admin');$('profiledetails').textContent=profile.first_name+' '+profile.last_name+' · '+(profile.role==='admin'?'Administrator':'Mitarbeiter')+' · '+(profile.employee_number?'Personalnummer '+profile.employee_number:'');$('uploadbox').classList.toggle('hidden',profile.role!=='admin');$('messagecompose').classList.toggle('hidden',profile.role!=='admin');await Promise.allSettled([balances(),leaves(),payroll(),profile.role==='admin'?staff():Promise.resolve(),loadCalendar()])}
+async function balances(){
+ const y=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Berlin',year:'numeric'}).format(new Date())),first=y+'-01-01',last=y+'-12-31';
+ const r=await db.from('leave_balances').select('entitlement,carryover').eq('employee_id',user.id).eq('year',y).maybeSingle();
+ if(r.error){$('entitlement').textContent='–';$('remaining').textContent='Fehler';$('homeleave').textContent='Nicht verfügbar';return}
+ const entitlement=r.data?Number(r.data.entitlement)+Number(r.data.carryover):Number(profile.annual_leave_days||0);
+ let taken=0,offset=0;
+ while(true){
+  const used=await db.from('leave_requests').select('id,days,start_date,end_date').eq('employee_id',user.id).eq('status','approved').lte('start_date',last).gte('end_date',first).order('id').range(offset,offset+999);
+  if(used.error){$('remaining').textContent='Nicht verfügbar';$('entitlement').textContent=entitlement;$('homeleave').textContent='Nicht verfügbar';return}
+  const rows=used.data||[];
+  taken+=rows.reduce((sum,x)=>sum+(x.start_date<first||x.end_date>last?wd(x.start_date<first?first:x.start_date,x.end_date>last?last:x.end_date):Number(x.days||0)),0);
+  if(rows.length<1000)break;
+  offset+=1000;
+ }
+ const remaining=entitlement-taken;
+ $('entitlement').textContent=entitlement;
+ $('remaining').textContent=remaining+' Tage übrig';
+ $('homeleave').textContent=remaining+' / '+entitlement+' Tage';
+}
 async function leaves(){const r=await db.from('leave_requests').select('*').order('created_at',{ascending:false});if(r.error){$('leaves').textContent=r.error.message;return}const rows=r.data||[];const pendingCount=rows.filter(x=>x.status==='pending').length;$('pending').textContent=pendingCount;$('homepending').textContent=pendingCount;if(profile.role==='admin'&&$('adminpending'))$('adminpending').textContent=rows.filter(x=>x.status==='pending').length;let map={};if(profile.role==='admin'){const p=await db.from('profiles').select('user_id,first_name,last_name');(p.data||[]).forEach(x=>map[x.user_id]=x.first_name+' '+x.last_name)}$('leaves').innerHTML=rows.length?'<table><thead><tr><th>Mitarbeiter</th><th>Zeitraum</th><th>Tage</th><th>Status</th><th></th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(map[x.employee_id]||'Mein Antrag')+'</td><td>'+esc(fmt(x.start_date))+' – '+esc(fmt(x.end_date))+'</td><td>'+x.days+'</td><td>'+badge(x.status)+'</td><td>'+(profile.role==='admin'&&x.status==='pending'?'<button data-ok="'+x.id+'">Genehmigen</button> <button class="danger" data-no="'+x.id+'">Ablehnen</button>':'–')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Noch keine Anträge.</div>';document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>review(b.dataset.ok,'approved'));document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>review(b.dataset.no,'rejected'))}
 function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 async function loadCalendar(){
@@ -204,8 +244,70 @@ function renderCalendar(){
  const count=calendarRows.filter(v=>v.start_date<=dateKey(new Date(y,m,total))&&v.end_date>=dateKey(first)).length;
  $('calempty').textContent=count?'':'Für diesen Monat sind keine genehmigten Urlaube oder offenen Anträge sichtbar.';
 }
-async function review(id,s){if(profile?.role!=='admin')return;const r=await db.from('leave_requests').update({status:s,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select('id').maybeSingle();if(r.error)say(r.error.message,'error');else if(!r.data){say('Antrag wurde bereits bearbeitet.','error');await leaves()}else{say('Antrag aktualisiert.','success');await Promise.all([balances(),leaves(),loadCalendar()])}}
-async function staff(){const r=await db.from('profiles').select('user_id,first_name,last_name,employee_number,annual_leave_days,active,role').order('last_name');if(r.error){$('peoplelist').textContent=r.error.message;return}people=r.data||[];$('adminstaff').textContent=people.filter(p=>p.active).length;$('peoplelist').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">'+people.map(p=>'<div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px;min-width:0"><div style="font-weight:700;margin-bottom:8px">'+esc(p.first_name)+' '+esc(p.last_name)+(p.user_id===user.id?' (Du)':'')+'</div><div style="font-size:14px;color:#64748b;line-height:1.7">Personalnummer: '+esc(p.employee_number||'–')+'<br>Urlaub/Jahr: '+esc(p.annual_leave_days)+'<br>Status: '+(p.active?'Aktiv':'Inaktiv')+'</div>'+'<div style="font-size:14px;margin-top:8px" id="state-'+esc(p.user_id)+'"></div>'+(p.user_id===user.id?'<div style="margin-top:12px;font-size:13px;color:#64748b">Dein Admin-Konto · geschützt</div>':'<button class="danger" style="margin-top:12px;width:100%" data-remove="'+esc(p.user_id)+'">Mitarbeiter entfernen</button>')+'</div>').join('')+'</div>';document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>removeEmployee(b.dataset.remove));$('empselect').innerHTML=people.filter(p=>p.active).map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.first_name)+' '+esc(p.last_name)+'</option>').join('');await loadCodeStatus()}
+async function review(id,s){
+ if(profile?.role!=='admin'||!['approved','rejected'].includes(s))return;
+ const buttons=[...document.querySelectorAll('[data-ok],[data-no]')];
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  const r=await db.from('leave_requests').update({status:s,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select('id').maybeSingle();
+  if(r.error)throw r.error;
+  if(!r.data)say('Antrag wurde bereits bearbeitet oder ist nicht mehr verfügbar.','error');
+  else say('Antrag aktualisiert.','success');
+  await Promise.all([balances(),leaves(),loadCalendar()]);
+ }catch(err){say(err?.message||'Antrag konnte nicht aktualisiert werden.','error')}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+async function staff(){const r=await db.from('profiles').select('user_id,first_name,last_name,employee_number,annual_leave_days,active,role').order('last_name');if(r.error){$('peoplelist').textContent=r.error.message;return}people=r.data||[];$('adminstaff').textContent=people.filter(p=>p.active).length;$('peoplelist').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">'+people.map(p=>'<div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px;min-width:0"><div style="font-weight:700;margin-bottom:8px">'+esc(p.first_name)+' '+esc(p.last_name)+(p.user_id===user.id?' (Du)':'')+'</div><div style="font-size:14px;color:#64748b;line-height:1.7">Personalnummer: '+esc(p.employee_number||'–')+'<br>Urlaub/Jahr: '+esc(p.annual_leave_days)+'<br>Status: '+(p.active?'Aktiv':'Inaktiv')+'</div>'+'<div style="font-size:14px;margin-top:8px" id="state-'+esc(p.user_id)+'"></div>'+(p.user_id===user.id?'<div style="margin-top:12px;font-size:13px;color:#64748b">Dein Admin-Konto · geschützt</div>':'<button class="danger" style="margin-top:12px;width:100%" data-remove="'+esc(p.user_id)+'">Mitarbeiter entfernen</button>')+'</div>').join('')+'</div>';document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>removeEmployee(b.dataset.remove));$('empselect').innerHTML=people.filter(p=>p.active).map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.first_name)+' '+esc(p.last_name)+'</option>').join('');renderLeaveAdmin();await loadCodeStatus()}
+let leaveAdminRevision=0,leaveAdminLoaded=null,leaveAdminSaving=false;
+function renderLeaveAdmin(){
+ if(leaveAdminSaving)return;
+ const panel=$('leaveadminpanel'),select=$('leaveadminemployee'),previous=select.value;
+ panel.classList.toggle('hidden',profile?.role!=='admin');
+ if(profile?.role!=='admin'){leaveAdminLoaded=null;$('leaveadminsave').disabled=true;return}
+ const active=people.filter(p=>p.active);
+ select.innerHTML='<option value="">Bitte Mitarbeiter wählen</option>'+active.map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.first_name)+' '+esc(p.last_name)+' · '+esc(p.employee_number||'–')+'</option>').join('');
+ select.value=active.some(p=>p.user_id===previous)?previous:'';
+ if(!$('leaveadminyear').value)$('leaveadminyear').value=new Intl.DateTimeFormat('en',{timeZone:'Europe/Berlin',year:'numeric'}).format(new Date());
+ void loadLeaveAdmin();
+}
+async function loadLeaveAdmin(){
+ const rev=++leaveAdminRevision,id=$('leaveadminemployee').value,y=Number($('leaveadminyear').value),msg=$('leaveadminmsg'),save=$('leaveadminsave');
+ leaveAdminLoaded=null;save.disabled=true;$('leaveadminentitlement').value='';$('leaveadmincarryover').value='';
+ if(profile?.role!=='admin')return;
+ const target=people.find(p=>p.user_id===id&&p.active);
+ if(!target||!Number.isInteger(y)||y<1900||y>2200){msg.textContent='Mitarbeiter und Jahr auswählen.';return}
+ msg.textContent='Urlaubskonto wird geladen …';
+ try{
+  const r=await db.from('leave_balances').select('entitlement,carryover').eq('employee_id',id).eq('year',y).maybeSingle();
+  if(rev!==leaveAdminRevision||$('leaveadminemployee').value!==id||Number($('leaveadminyear').value)!==y||profile?.role!=='admin')return;
+  if(r.error)throw r.error;
+  $('leaveadminentitlement').value=r.data?.entitlement??target.annual_leave_days;
+  $('leaveadmincarryover').value=r.data?.carryover??0;
+  leaveAdminLoaded={id,y};save.disabled=false;
+  msg.textContent=r.data?'Gespeichertes Urlaubskonto geladen.':'Noch kein Jahreskonto; der Standardanspruch wird vorgeschlagen.';
+ }catch(err){
+  if(rev===leaveAdminRevision)msg.textContent='Urlaubskonto nicht verfügbar: '+(err?.message||'Verbindung prüfen.');
+ }
+}
+async function saveLeaveAdmin(e){
+ e.preventDefault();
+ if(profile?.role!=='admin'||leaveAdminSaving)return;
+ const id=$('leaveadminemployee').value,y=Number($('leaveadminyear').value),entInput=$('leaveadminentitlement'),carryInput=$('leaveadmincarryover'),ent=Number(entInput.value),carry=Number(carryInput.value),msg=$('leaveadminmsg');
+ if(!leaveAdminLoaded||leaveAdminLoaded.id!==id||leaveAdminLoaded.y!==y||!people.some(p=>p.user_id===id&&p.active)){msg.textContent='Urlaubskonto zuerst neu laden.';return}
+ if(!String(entInput.value).trim()||!String(carryInput.value).trim()||!Number.isInteger(ent*2)||!Number.isInteger(carry*2)||ent<0||ent>60||carry<0||carry>365){msg.textContent='Bitte gültige Urlaubstage in halben Schritten eingeben.';return}
+ leaveAdminSaving=true;
+ const controls=['leaveadminemployee','leaveadminyear','leaveadminentitlement','leaveadmincarryover','leaveadminsave'].map($);
+ controls.forEach(b=>b.disabled=true);msg.textContent='Urlaubskonto wird gespeichert …';
+ try{
+  const r=await db.rpc('set_leave_balance',{p_employee_id:id,p_year:y,p_entitlement:ent,p_carryover:carry});
+  if(r.error||!r.data?.id)throw r.error||Error('Speicherung nicht bestätigt.');
+  msg.textContent='Urlaubskonto für '+y+' gespeichert.';
+  if(id===user.id)await Promise.allSettled([balances()]);
+ }catch(err){msg.textContent='Urlaubskonto nicht gespeichert: '+(err?.message||'Verbindung prüfen.')}
+ finally{leaveAdminSaving=false;controls.forEach(b=>b.disabled=false);$('leaveadminsave').disabled=profile?.role!=='admin'||!leaveAdminLoaded}
+}
+$('leaveadminemployee').onchange=$('leaveadminyear').onchange=loadLeaveAdmin;
+$('leaveadminform').onsubmit=saveLeaveAdmin;
 
 async function removeEmployee(id){const p=people.find(x=>x.user_id===id);if(!p||id===user.id)return;if(!confirm('Mitarbeiter '+p.first_name+' '+p.last_name+' wirklich vollständig löschen? Dabei werden auch Login, Urlaubsanträge, Urlaubskonto und gespeicherte Lohn-PDFs entfernt.'))return;const buttons=[...document.querySelectorAll('[data-remove]')];buttons.forEach(b=>b.disabled=true);try{let sessionResult=await db.auth.getSession();let session=sessionResult.data?.session;if(!session||!session.access_token){const refreshed=await db.auth.refreshSession();if(refreshed.error||!refreshed.data?.session?.access_token)throw new Error('Deine Anmeldung ist abgelaufen. Bitte abmelden und erneut anmelden.');session=refreshed.data.session}const {data,error}=await db.functions.invoke('remove-employee',{body:{user_id:id},headers:{Authorization:'Bearer '+session.access_token}});if(error){let message=error.message;try{const detail=await error.context?.json?.();message=detail?.error||message}catch{}throw new Error(message)}if(!data?.ok)throw new Error(data?.error||'Mitarbeiter konnte nicht entfernt werden.');say('Mitarbeiter und Konto wurden vollständig entfernt.','success');await staff();await leaves();await payroll()}catch(err){say(err.message||'Entfernen fehlgeschlagen.','error')}finally{document.querySelectorAll('[data-remove]').forEach(b=>b.disabled=false)}}
 async function payroll(){const r=await db.from('payroll_documents').select('*').order('payroll_year',{ascending:false}).order('payroll_month',{ascending:false});if(r.error){$('pays').textContent='PDF-Liste konnte nicht geladen werden: '+r.error.message;return}const rows=r.data||[];$('paycount').textContent=rows.length;$('homedocs').textContent=rows.length;$('pays').innerHTML=rows.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">'+rows.map(x=>'<div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px"><b>'+esc(String(x.payroll_month).padStart(2,'0')+'/'+x.payroll_year)+'</b><div style="margin:8px 0 12px;overflow-wrap:anywhere;color:#64748b;font-size:13px">'+esc(x.file_name)+'</div><button class="secondary" style="width:100%" data-download="'+esc(x.id)+'">PDF herunterladen</button></div>').join('')+'</div>':'<div class="empty">Noch keine Lohnabrechnungen.</div>';document.querySelectorAll('[data-download]').forEach(b=>b.onclick=()=>downloadPdf(b.dataset.download))}
