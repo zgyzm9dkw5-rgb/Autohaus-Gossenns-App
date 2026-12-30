@@ -16,6 +16,8 @@ node employee-access-rls.mjs
 export EMBEDDED_POSTGRES_ENTRY="$PWD/node_modules/embedded-postgres/dist/index.js"
 PG_TEST_PORT=15433 node leave-admin-db.mjs ../../docs/reviewed-sql/02-leave-admin.sql "/tmp/pp-leave-qa-$(date +%s)"
 PG_TEST_PORT=15435 node worktime-db.mjs ../../docs/reviewed-sql/03-worktime.sql "/tmp/pp-time-qa-$(date +%s)"
+PG_TEST_PORT=15435 node payroll-db.mjs ../../docs/reviewed-sql/04-payroll.sql "/tmp/pp-payroll-qa-$(date +%s)"
+node payroll-bucket-tests.mjs
 
 # official Supabase Auth release, pinned; extract to a fresh local path
 mkdir -p /tmp/pp-gotrue-local
