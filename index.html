@@ -105,7 +105,7 @@ html{scroll-behavior:smooth}body{line-height:1.45}button,input,select,textarea{f
 <script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const db=createClient('https://dggeiqwyspkqennbsxdq.supabase.co','sb_publishable_k1WRPG9nJOzotWdjyJvr6w_xxZAm03F');
-const authParams=new URLSearchParams(location.search);const hashParams=new URLSearchParams(location.hash.replace(/^#/,'').replace(/^\?/ ,''));const inviteCallback=['invite','recovery','signup'].includes(authParams.get('type'))||['invite','recovery','signup'].includes(hashParams.get('type'))||authParams.has('code')||hashParams.has('access_token')||sessionStorage.getItem('gossenns_force_activation')==='1';
+const hashParams=new URLSearchParams(location.hash.replace(/^#/,'').replace(/^\?/ ,''));const inviteCallback=['invite','recovery','signup'].includes(hashParams.get('type'))&&(hashParams.has('access_token')||hashParams.has('token_hash'))||hashParams.has('access_token')||hashParams.has('code');
 let user=null,profile=null,people=[],calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarRows=[];
 const $=id=>document.getElementById(id), say=(t,c='muted')=>{$('msg').className=c;$('msg').textContent=t};
 const fmt=s=>new Date(s+'T12:00:00').toLocaleDateString('de-DE');
@@ -278,8 +278,7 @@ async function enablePush(){
 $('enablepush').onclick=enablePush;
 $('loginform').onsubmit=async e=>{e.preventDefault();$('loginmsg').textContent='Anmeldung …';const r=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(r.error){$('loginmsg').textContent=r.error.message;return}user=r.data.user;await startApp()};
 $('activationform').onsubmit=async e=>{e.preventDefault();const p=$('newpassword').value,c=$('confirmpassword').value,out=$('activationmsg'),btn=$('activatebtn');if(p.length<8){out.textContent='Das Passwort muss mindestens 8 Zeichen haben.';return}if(p!==c){out.textContent='Die Passwörter stimmen nicht überein.';return}btn.disabled=true;out.textContent='Passwort wird gespeichert …';try{const result=await db.auth.updateUser({password:p});if(result.error)throw result.error;history.replaceState({},document.title,location.pathname);$('activation').classList.add('hidden');user=result.data.user;out.textContent='';await startApp()}catch(err){out.textContent=err?.message||'Passwort konnte nicht gespeichert werden.'}finally{btn.disabled=false}};
-function showActivation(){ sessionStorage.removeItem('gossenns_force_activation');$('login').classList.add('hidden');$('app').classList.add('hidden');$('activation').classList.remove('hidden');$('activationmsg').textContent=''}
-if(new URLSearchParams(location.search).get('type')==='invite' && user) showActivation();
+function showActivation(){ $('login').classList.add('hidden');$('app').classList.add('hidden');$('activation').classList.remove('hidden');$('activationmsg').textContent=''}
 $('forgot').onclick=async()=>{if(!$('email').value){$('loginmsg').textContent='Bitte zuerst E-Mail eintragen.';return}const r=await db.auth.resetPasswordForEmail($('email').value,{redirectTo:location.origin});$('loginmsg').textContent=r.error?r.error.message:'Falls das Konto besteht, wurde eine E-Mail zum Zurücksetzen versendet.'};
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload()};
 $('start').onchange=$('end').onchange=()=>{const a=$('start').value,b=$('end').value;$('days').textContent='Arbeitstage: '+(a&&b&&b>=a?wd(a,b):'–')+' (Mo–Fr, Feiertage in Rheinland-Pfalz abgezogen.)'};
