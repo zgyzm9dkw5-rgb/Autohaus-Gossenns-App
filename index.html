@@ -89,9 +89,26 @@ html{scroll-behavior:smooth}body{line-height:1.45}button,input,select,textarea{f
 @media(max-width:380px){.nav button{flex-basis:57px;font-size:9px}.quickaction small{font-size:10px}}
 
 .installcard{margin-top:18px;padding:15px;border:1px solid #dce8f6;background:linear-gradient(145deg,#f7fbff,#edf5ff);border-radius:15px}.installtop{display:flex;align-items:center;gap:11px}.installlogo{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:#17212d;color:#fff;font-size:21px;font-weight:850;box-shadow:inset 0 0 0 2px #087cf0}.installtop b{font-size:13px}.installtop p{margin:2px 0}.installbutton{width:100%;margin-top:12px}.installhelp{line-height:1.5;margin:9px 0 0!important}#updateinfo{margin-top:8px;font-size:12px}
+.codecard{display:grid;gap:8px;margin:12px 0;padding:16px;background:#edf5ff;border:1px solid #cfe2fa;border-radius:14px;overflow-wrap:anywhere}
+.codecard code{font:bold clamp(14px,3.8vw,20px) monospace;color:#114691;user-select:all}
+.codecard button{justify-self:start}
+#codepanel button{width:100%;margin-top:8px}
+#accesscode{text-transform:uppercase;font:16px monospace}
+#codebox{scroll-margin:20px}
+#offline{margin:12px auto;padding:12px;border-radius:10px;background:#fff2cd;color:#654716}
 </style></head><body><div class="wrap">
-<header class="top"><div class="brand"><div class="brandmark" aria-label="Autohaus Gossenns Logo"><svg viewBox="0 0 220 86" role="img" aria-label="Autohaus Gossenns"><path d="M12 8 Q110 -1 208 8 Q216 10 216 20 L216 66 Q216 76 208 78 Q110 87 12 78 Q4 76 4 66 L4 20 Q4 10 12 8Z" fill="#17212d" stroke="#9ba8b7" stroke-width="3"/><path d="M17 16 Q110 8 203 16 L203 69 Q110 78 17 69Z" fill="none" stroke="#087cf0" stroke-width="2.5"/><text x="110" y="36" text-anchor="middle" fill="#dce4ed" font-size="15" letter-spacing="3" font-family="Arial,sans-serif">AUTOHAUS</text><text x="110" y="60" text-anchor="middle" fill="#ffffff" font-size="23" font-weight="700" letter-spacing="1.5" font-family="Arial,sans-serif">GOSSENNS</text></svg></div><div><h1>Autohaus Gossenns</h1><p>Personalverwaltung</p></div></div><div id="userbar" class="hidden"><span id="who" class="muted"></span> <button class="secondary" id="logout">Abmelden</button></div></header>
-<div id="login" class="panel login hidden"><h2>Anmelden</h2><p class="muted">Mit deinem persönlichen Mitarbeiterkonto anmelden.</p><form id="loginform"><div class="field"><label>E-Mail</label><input id="email" name="username" type="email" autocomplete="username" autocapitalize="off" required></div><div class="field"><label>Passwort</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><button style="width:100%">Anmelden</button></form><button id="createaccount" type="button" class="secondary" style="width:100%;margin-top:10px">Konto erstellen</button><div id="accountinfo" class="notice hidden"><b>Neues Mitarbeiterkonto</b><p>Dein Konto wird aus Sicherheitsgründen vom Chef oder Administrator angelegt. Bitte gib dem Autohaus deinen Namen und deine E-Mail-Adresse. Du erhältst anschließend eine persönliche Einladung per E-Mail und kannst dein Passwort selbst festlegen.</p></div><div class="installcard"><div class="installtop"><span class="installlogo">G</span><div><b>Autohaus Gossenns installieren</b><p class="muted">Wie eine normale App auf deinem Startbildschirm.</p></div></div><button id="installapp" type="button" class="secondary installbutton">App installieren</button><p id="installhelp" class="muted installhelp">iPhone: Teilen → „Zum Home-Bildschirm“ · Android: „App installieren“.</p><div id="updateinfo" class="muted" aria-live="polite"></div></div><button id="forgot" class="secondary" style="margin-top:12px">Passwort vergessen?</button><p id="loginmsg" class="muted"></p><div class="notice">Der Zugriff auf persönliche Daten wird durch Supabase-Login und Datenbankregeln kontrolliert.</div></div>
+<header class="top"><div class="brand"><div class="brandmark" aria-label="Autohaus Gossenns Logo"><svg viewBox="0 0 220 86" role="img" aria-label="Autohaus Gossenns"><path d="M12 8 Q110 -1 208 8 Q216 10 216 20 L216 66 Q216 76 208 78 Q110 87 12 78 Q4 76 4 66 L4 20 Q4 10 12 8Z" fill="#17212d" stroke="#9ba8b7" stroke-width="3"/><path d="M17 16 Q110 8 203 16 L203 69 Q110 78 17 69Z" fill="none" stroke="#087cf0" stroke-width="2.5"/><text x="110" y="36" text-anchor="middle" fill="#dce4ed" font-size="15" letter-spacing="3" font-family="Arial,sans-serif">AUTOHAUS</text><text x="110" y="60" text-anchor="middle" fill="#ffffff" font-size="23" font-weight="700" letter-spacing="1.5" font-family="Arial,sans-serif">GOSSENNS</text></svg></div><div><h1>Autohaus Gossenns</h1><p>Personalverwaltung</p></div></div><div id="userbar" class="hidden"><span id="who" class="muted"></span> <button class="secondary" id="logout">Abmelden</button></div></header><div id="offline" role="status" class="hidden"></div>
+<div id="startup" class="notice">App wird geladen … <a href="/">Erneut versuchen</a></div>
+<div id="login" class="panel login hidden"><h2>Anmelden</h2><p class="muted">Mit Personalnummer und Passwort anmelden. Bestehende E-Mail-Konten funktionieren weiter.</p><form id="loginform"><div class="field"><label for="email">Personalnummer oder E-Mail</label><input id="email" name="username" type="text" spellcheck="false" autocomplete="username" autocapitalize="off" required></div><div class="field"><label>Passwort</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><button style="width:100%">Anmelden</button></form><button id="createaccount" type="button" class="secondary" style="width:100%;margin-top:10px">Einmalcode eingeben</button><div class="installcard"><div class="installtop"><span class="installlogo">G</span><div><b>Autohaus Gossenns installieren</b><p class="muted">Wie eine normale App auf deinem Startbildschirm.</p></div></div><button id="installapp" type="button" class="secondary installbutton">App installieren</button><p id="installhelp" class="muted installhelp">iPhone: Teilen → „Zum Home-Bildschirm“ · Android: „App installieren“.</p><div id="updateinfo" class="muted" aria-live="polite"></div></div><button id="forgot" class="secondary" style="margin-top:12px">Passwort vergessen?</button><p id="loginmsg" class="muted"></p><div class="notice">Der Zugriff auf persönliche Daten wird durch Supabase-Login und Datenbankregeln kontrolliert.</div></div>
+<section class="panel login hidden" id="codepanel">
+<h2>Passwort festlegen</h2><p class="muted">Deinen persönlichen Code bekommst du vom Chef. Er gilt einmal für 24 Stunden, auch wenn du dein Passwort vergessen hast.</p>
+<form id="codeform">
+<div class="field"><label for="accessnumber">Personalnummer</label><input id="accessnumber" autocapitalize="characters" maxlength="32" autocomplete="username" required></div>
+<div class="field"><label for="accesscode">Einmalcode</label><input id="accesscode" autocomplete="one-time-code" spellcheck="false" placeholder="20 Zeichen, auch mit Bindestrichen" autocapitalize="characters" required></div>
+<div class="field"><label for="accesspassword">Neues Passwort · mindestens 10 Zeichen</label><input id="accesspassword" autocomplete="new-password" type="password" minlength="10" required></div>
+<div class="field"><label for="accessrepeat">Passwort wiederholen</label><input id="accessrepeat" autocomplete="new-password" type="password" minlength="10" required></div>
+<button id="accesssave">Passwort speichern und anmelden</button>
+<button type="button" class="secondary" id="backlogin">Zurück</button><p role="status" id="accessmsg"></p></form></section>
 <div id="inviteconfirm" class="panel login hidden"><h2>Einladung bestätigen</h2><p class="muted">Deine Einladung wurde geöffnet. Bestätige sie einmal, um dein Mitarbeiterkonto sicher zu aktivieren.</p><button id="confirminvite" type="button" style="width:100%">Einladung bestätigen</button><p id="inviteconfirmmsg" class="muted" aria-live="polite"></p></div>
 <div id="activation" class="panel login hidden"><h2>Willkommen bei Autohaus Gossenns</h2><p class="muted">Lege jetzt dein persönliches Passwort fest, um dein Mitarbeiterkonto zu aktivieren.</p><form id="activationform"><div class="field"><label>Neues Passwort</label><input id="newpassword" type="password" autocomplete="new-password" minlength="8" required></div><div class="field"><label>Passwort wiederholen</label><input id="confirmpassword" type="password" autocomplete="new-password" minlength="8" required></div><button id="activatebtn" style="width:100%">Passwort festlegen und Konto aktivieren</button></form><button type="button" class="secondary" style="margin-top:12px" id="cancelpassword">Zur Anmeldung</button><p aria-live="polite" id="activationmsg" class="muted"></p></div>
 <div id="app" class="hidden"><div class="grid"><div class="stat"><span>Urlaubsanspruch</span><b id="entitlement">–</b><span>Tage/Jahr</span></div><div class="stat"><span>Urlaubskonto</span><b id="remaining">–</b><span>Kontostand, falls gepflegt</span></div><div class="stat"><span>Offene Anträge</span><b id="pending">–</b><span>aktuell</span></div><div class="stat"><span>Lohnabrechnungen</span><b id="paycount">–</b><span>verfügbare PDFs</span></div></div>
@@ -101,11 +118,14 @@ html{scroll-behavior:smooth}body{line-height:1.45}button,input,select,textarea{f
 <section id="calendar" class="section"><div class="row"><h2>Team-Urlaubskalender</h2><button class="secondary" id="reloadcal">Aktualisieren</button></div><p class="muted" id="calnote">Genehmigte Urlaube und offene Anträge im Monatsüberblick.</p><div class="calhead"><button class="secondary" id="calprev">← Zurück</button><h3 id="calmonth" style="margin:0"></h3><button class="secondary" id="calnext">Weiter →</button></div><div class="calgrid" id="calgrid"></div><div class="callegend"><span>Genehmigt</span><span class="pendingkey">Antrag offen</span></div><div id="calempty" class="muted"></div></section>
 <section id="time" class="section"><h2>Arbeitszeit</h2><div class="panel" style="padding:16px;margin-bottom:15px"><div class="row"><div><div class="muted">Aktueller Status</div><h3 id="clockstatus" style="margin:5px 0">Wird geladen …</h3><div id="clockdetail" class="muted"></div></div><div class="row"><button id="clockin" type="button">Arbeitszeit starten</button><button id="clockout" type="button" class="danger" disabled>Feierabend</button></div></div><p id="clockmsg" class="muted"></p></div><div class="grid"><div class="stat"><span>Diese Woche</span><b id="weekhours">–</b><span>Erfasste Zeit</span></div><div class="stat"><span>Dieser Monat</span><b id="monthhours">–</b><span>Erfasste Zeit</span></div></div><div class="row"><h3>Letzte Buchungen</h3><button class="secondary" id="reloadtime" type="button">Aktualisieren</button></div><div id="timelist" class="tablewrap"><div class="empty">Lade …</div></div><p class="muted">Die Erfassung speichert Start und Ende. Pausenabzüge und Korrekturen sind noch nicht enthalten.</p></section><section id="messages" class="section"><h2>Nachrichten</h2><div id="messagecompose" class="panel hidden" style="padding:15px;margin-bottom:15px"><h3>Mitteilung an das Team</h3><form id="messageform"><div class="field"><label>Betreff</label><input id="messagetitle" maxlength="160" required></div><div class="field"><label>Nachricht</label><textarea id="messagebody" rows="4" maxlength="5000" required></textarea></div><button id="messagesend">Veröffentlichen</button><p id="messageformmsg" class="muted"></p></form></div><div class="row"><span class="muted">Mitteilungen des Autohauses</span><button class="secondary" id="reloadmessages" type="button">Aktualisieren</button></div><div id="messagelist"><div class="empty">Lade …</div></div></section><section id="profile" class="section"><h2>Mein Profil</h2><div class="notice">Deine persönlichen Mitarbeiterdaten und Kontoeinstellungen werden hier zusammengeführt.</div><p id="profiledetails" class="muted"></p><button id="changepassword">Passwort festlegen oder ändern</button></section><section id="admin" class="section"><h2>Chef-Dashboard</h2><div class="notice">Zentrale Verwaltung für Mitarbeiter, Anträge und Betriebsübersicht.</div><div class="grid"><div class="stat"><span>Offene Urlaubsanträge</span><b id="adminpending">–</b></div><div class="stat"><span>Mitarbeiter</span><b id="adminstaff">–</b></div></div><button type="button" class="secondary" id="adminpeople">Mitarbeiterverwaltung öffnen</button><button type="button" class="secondary" id="adminleave">Urlaubsanträge öffnen</button></section>
 <section id="pay" class="section"><h2>Lohnabrechnungen</h2><div id="uploadbox" class="panel hidden" style="padding:14px;margin-bottom:15px"><h3>Abrechnung veröffentlichen</h3><form id="uploadform"><div class="formgrid"><div class="field"><label>Mitarbeiter</label><select id="empselect" required></select></div><div class="field"><label>Abrechnungsmonat</label><input id="month" type="month" required></div></div><div class="field"><label>PDF-Datei</label><input id="pdf" type="file" accept="application/pdf,.pdf" required></div><button>PDF hochladen</button></form></div><div class="row"><span class="muted">Private Dokumente</span><button class="secondary" id="reloadpay">Aktualisieren</button></div><div id="pays" class="tablewrap"></div></section>
-<section id="people" class="section"><h2>Mitarbeiterverwaltung</h2><div class="panel" style="padding:14px;margin-bottom:15px"><h3>Mitarbeiter hinzufügen</h3><p class="muted">Der Mitarbeiter erhält eine Einladungs-E-Mail.</p><form id="employeeform"><div class="formgrid"><div class="field"><label>Vorname</label><input id="empfirst" maxlength="100" required></div><div class="field"><label>Nachname</label><input id="emplast" maxlength="100" required></div><div class="field"><label>E-Mail</label><input id="empemail" type="email" maxlength="254" required></div><div class="field"><label>Personalnummer</label><input id="empnumber" maxlength="64" required></div><div class="field"><label>Urlaubstage pro Jahr</label><input id="empleave" type="number" min="0" max="60" step="1" value="30" required></div></div><button id="empcreate" type="submit">Einladung senden</button><p id="empmsg" class="muted"></p></form></div><details class="panel" style="padding:16px;margin-bottom:16px"><summary style="cursor:pointer;font-weight:700">Mehrere Mitarbeiter hinzufügen</summary>
-<p>Eine Person pro Zeile. Aus Excel einfügen oder mit Semikolon trennen. Bitte nur neue Mitarbeiter eintragen. Bestehende Konten können einen Passwort-Link erhalten.</p>
-<label for="bulkrows">Vorname · Nachname · E-Mail · Personalnummer · Urlaubstage</label>
-<textarea id="bulkrows" rows="6" style="width:100%;margin:12px 0;padding:10px;font:inherit" placeholder="Max;Muster;max@example.org;101;30"></textarea>
-<button id="bulksend" type="button">Liste prüfen und einladen</button><p id="bulkmsg" aria-live="polite"></p></details><div id="peoplelist"></div></section>
+<section id="people" class="section"><h2>Mitarbeiterverwaltung</h2><div class="panel" style="padding:14px;margin-bottom:15px"><h3>Mitarbeiter hinzufügen</h3><p class="muted">Ohne E-Mail · Lege das Konto an und übergib den persönlichen Einmalcode direkt an den Mitarbeiter.</p><form id="employeeform"><div class="formgrid"><div class="field"><label>Vorname</label><input id="empfirst" maxlength="100" required></div><div class="field"><label>Nachname</label><input id="emplast" maxlength="100" required></div><div class="field"><label>Personalnummer</label><input id="empnumber" maxlength="32" required></div><div class="field"><label>Urlaubstage pro Jahr</label><input id="empleave" type="number" min="0" max="60" step="1" value="30" required></div></div><button id="empcreate" type="submit">Konto anlegen und Code anzeigen</button><p id="empmsg" class="muted"></p></form></div><details class="panel" style="padding:16px;margin-bottom:16px"><summary style="cursor:pointer;font-weight:700">Mehrere Mitarbeiter hinzufügen</summary>
+<p>Eine Person pro Zeile. Aus Excel einfügen oder mit Semikolon trennen. Nur neue Mitarbeiter eintragen. Die Codes erscheinen unten. Jeden Code einzeln und vertraulich übergeben.</p>
+<label for="bulkrows">Vorname · Nachname · Personalnummer · Urlaubstage</label>
+<textarea id="bulkrows" rows="6" style="width:100%;margin:12px 0;padding:10px;font:inherit" placeholder="Max;Muster;101;30"></textarea>
+<button id="bulksend" type="button">Liste prüfen und Codes erstellen</button><p id="bulkmsg" aria-live="polite"></p></details><div class="panel hidden" id="codebox" style="padding:16px;margin-bottom:16px"><h3>Persönliche Einmalcodes</h3>
+<p>Nur der jeweiligen Person zeigen. Nach 10 Minuten oder beim Verlassen der Mitarbeiterverwaltung werden die Codes ausgeblendet. Verlorene Codes unten neu ausgeben.</p><div id="codecards"></div>
+<button class="secondary" id="hidecodes">Alle ausblenden</button></div>
+<div class="row"><h3>Team</h3><button class="secondary" id="refreshstaff">Aktualisieren</button></div><p id="statusnote" role="status"></p><div id="peoplelist"></div></section>
 </main></div><p id="msg" class="muted"></p></div></div>
 <script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -146,15 +166,15 @@ function rpHolidayKeys(year){
  [-2,1,39,50,60].forEach(offset=>{const d=new Date(easter);d.setDate(d.getDate()+offset);add(d)});
  return keys;
 }
-function wd(a,b){
+function wd(a,b){if(!/^\d{4}-\d{2}-\d{2}$/.test(a)||!/^\d{4}-\d{2}-\d{2}$/.test(b)||+b.slice(0,4)- +a.slice(0,4)>2)return 0;
  let n=0,d=new Date(a+'T12:00:00'),z=new Date(b+'T12:00:00'),holidays=new Map();
  for(let year=d.getFullYear();year<=z.getFullYear();year++)holidays.set(year,rpHolidayKeys(year));
  while(d<=z){if(d.getDay()>0&&d.getDay()<6&&!holidays.get(d.getFullYear()).has(dateKey(d)))n++;d.setDate(d.getDate()+1)}
  return n;
 }
 function badge(s){return s==='approved'?'<span class="pill ok">Genehmigt</span>':s==='rejected'?'<span class="pill no">Abgelehnt</span>':'<span class="pill wait">Offen</span>'}
-async function startApp(){if(pending)return;const r=await db.from('profiles').select('*').eq('user_id',user.id).single();if(r.error||!r.data||!r.data.active){$('loginmsg').textContent='Kein aktives Mitarbeiterprofil für dieses Konto gefunden. Bitte Admin kontaktieren.';user=null;screen('login');await db.auth.signOut({scope:'local'});return}profile=r.data;screen('app');$('login').classList.add('hidden');$('app').classList.remove('hidden');$('userbar').classList.remove('hidden');$('who').textContent=profile.first_name+' '+profile.last_name;$('homefirst').textContent=profile.first_name;$('homedate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('welcome').textContent='Willkommen zurück, '+profile.first_name+'.';$('role').textContent=profile.role==='admin'?'Administrator':'Mitarbeiter';$('peopletab').classList.toggle('hidden',profile.role!=='admin');$('admintab').classList.toggle('hidden',profile.role!=='admin');$('profiledetails').textContent=profile.first_name+' '+profile.last_name+' · '+(profile.role==='admin'?'Administrator':'Mitarbeiter')+' · '+(profile.employee_number?'Personalnummer '+profile.employee_number:'');$('uploadbox').classList.toggle('hidden',profile.role!=='admin');$('messagecompose').classList.toggle('hidden',profile.role!=='admin');await Promise.all([balances(),leaves(),payroll(),profile.role==='admin'?staff():Promise.resolve(),loadCalendar()])}
-async function balances(){const y=new Date().getFullYear(),r=await db.from('leave_balances').select('*').eq('employee_id',user.id).eq('year',y).maybeSingle();if(r.error){$('entitlement').textContent='–';$('remaining').textContent='Fehler';return}const entitlement=r.data?Number(r.data.entitlement)+Number(r.data.carryover):Number(profile.annual_leave_days||0);const used=await db.from('leave_requests').select('days').eq('employee_id',user.id).eq('status','approved').gte('start_date',y+'-01-01').lte('start_date',y+'-12-31');if(used.error){$('remaining').textContent='Nicht verfügbar';$('entitlement').textContent=entitlement;$('homeleave').textContent=entitlement+' Tage';return}const taken=(used.data||[]).reduce((sum,x)=>sum+Number(x.days||0),0),remaining=Math.max(0,entitlement-taken);$('entitlement').textContent=entitlement;$('remaining').textContent=remaining+' Tage übrig';$('homeleave').textContent=remaining+' / '+entitlement+' Tage';}
+async function startApp(){if(pending)return;const r=await db.from('profiles').select('*').eq('user_id',user.id).single();if(r.error&&r.error.code!=='PGRST116'){screen('login');$('loginmsg').textContent='Profil konnte nicht geladen werden. Bitte Verbindung prüfen und neu laden.';return}if(!r.data||!r.data.active){$('loginmsg').textContent='Kein aktives Mitarbeiterprofil für dieses Konto gefunden. Bitte Admin kontaktieren.';user=null;screen('login');await db.auth.signOut({scope:'local'});return}profile=r.data;screen('app');$('login').classList.add('hidden');$('app').classList.remove('hidden');$('userbar').classList.remove('hidden');$('who').textContent=profile.first_name+' '+profile.last_name;$('homefirst').textContent=profile.first_name;$('homedate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('welcome').textContent='Willkommen zurück, '+profile.first_name+'.';$('role').textContent=profile.role==='admin'?'Administrator':'Mitarbeiter';$('peopletab').classList.toggle('hidden',profile.role!=='admin');$('admintab').classList.toggle('hidden',profile.role!=='admin');$('profiledetails').textContent=profile.first_name+' '+profile.last_name+' · '+(profile.role==='admin'?'Administrator':'Mitarbeiter')+' · '+(profile.employee_number?'Personalnummer '+profile.employee_number:'');$('uploadbox').classList.toggle('hidden',profile.role!=='admin');$('messagecompose').classList.toggle('hidden',profile.role!=='admin');await Promise.allSettled([balances(),leaves(),payroll(),profile.role==='admin'?staff():Promise.resolve(),loadCalendar()])}
+async function balances(){const y=new Date().getFullYear(),r=await db.from('leave_balances').select('*').eq('employee_id',user.id).eq('year',y).maybeSingle();if(r.error){$('entitlement').textContent='–';$('remaining').textContent='Fehler';return}const entitlement=r.data?Number(r.data.entitlement)+Number(r.data.carryover):Number(profile.annual_leave_days||0);const used=await db.from('leave_requests').select('days,start_date,end_date').eq('employee_id',user.id).eq('status','approved').gte('end_date',y+'-01-01').lte('start_date',y+'-12-31');if(used.error){$('remaining').textContent='Nicht verfügbar';$('entitlement').textContent=entitlement;$('homeleave').textContent=entitlement+' Tage';return}const taken=(used.data||[]).reduce((sum,x)=>sum+(x.start_date<y+'-01-01'||x.end_date>y+'-12-31'?wd(x.start_date<y+'-01-01'?y+'-01-01':x.start_date,x.end_date>y+'-12-31'?y+'-12-31':x.end_date):Number(x.days||0)),0),remaining=Math.max(0,entitlement-taken);$('entitlement').textContent=entitlement;$('remaining').textContent=remaining+' Tage übrig';$('homeleave').textContent=remaining+' / '+entitlement+' Tage';}
 async function leaves(){const r=await db.from('leave_requests').select('*').order('created_at',{ascending:false});if(r.error){$('leaves').textContent=r.error.message;return}const rows=r.data||[];const pendingCount=rows.filter(x=>x.status==='pending').length;$('pending').textContent=pendingCount;$('homepending').textContent=pendingCount;if(profile.role==='admin'&&$('adminpending'))$('adminpending').textContent=rows.filter(x=>x.status==='pending').length;let map={};if(profile.role==='admin'){const p=await db.from('profiles').select('user_id,first_name,last_name');(p.data||[]).forEach(x=>map[x.user_id]=x.first_name+' '+x.last_name)}$('leaves').innerHTML=rows.length?'<table><thead><tr><th>Mitarbeiter</th><th>Zeitraum</th><th>Tage</th><th>Status</th><th></th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(map[x.employee_id]||'Mein Antrag')+'</td><td>'+esc(fmt(x.start_date))+' – '+esc(fmt(x.end_date))+'</td><td>'+x.days+'</td><td>'+badge(x.status)+'</td><td>'+(profile.role==='admin'&&x.status==='pending'?'<button data-ok="'+x.id+'">Genehmigen</button> <button class="danger" data-no="'+x.id+'">Ablehnen</button>':'–')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">Noch keine Anträge.</div>';document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>review(b.dataset.ok,'approved'));document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>review(b.dataset.no,'rejected'))}
 function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 async function loadCalendar(){
@@ -184,8 +204,8 @@ function renderCalendar(){
  const count=calendarRows.filter(v=>v.start_date<=dateKey(new Date(y,m,total))&&v.end_date>=dateKey(first)).length;
  $('calempty').textContent=count?'':'Für diesen Monat sind keine genehmigten Urlaube oder offenen Anträge sichtbar.';
 }
-async function review(id,s){if(profile?.role!=='admin')return;const r=await db.from('leave_requests').update({status:s,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq('id',id);if(r.error)say(r.error.message,'error');else{say('Antrag aktualisiert.','success');await Promise.all([balances(),leaves(),loadCalendar()])}}
-async function staff(){const r=await db.from('profiles').select('user_id,first_name,last_name,employee_number,annual_leave_days,active,role').order('last_name');if(r.error){$('peoplelist').textContent=r.error.message;return}people=r.data||[];$('adminstaff').textContent=people.filter(p=>p.active).length;$('peoplelist').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">'+people.map(p=>'<div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px;min-width:0"><div style="font-weight:700;margin-bottom:8px">'+esc(p.first_name)+' '+esc(p.last_name)+(p.user_id===user.id?' (Du)':'')+'</div><div style="font-size:14px;color:#64748b;line-height:1.7">Personalnummer: '+esc(p.employee_number||'–')+'<br>Urlaub/Jahr: '+esc(p.annual_leave_days)+'<br>Status: '+(p.active?'Aktiv':'Inaktiv')+'</div>'+(p.user_id===user.id?'<div style="margin-top:12px;font-size:13px;color:#64748b">Dein Admin-Konto · geschützt</div>':'<button class="danger" style="margin-top:12px;width:100%" data-remove="'+esc(p.user_id)+'">Mitarbeiter entfernen</button>')+'</div>').join('')+'</div>';document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>removeEmployee(b.dataset.remove));$('empselect').innerHTML=people.filter(p=>p.active).map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.first_name)+' '+esc(p.last_name)+'</option>').join('')}
+async function review(id,s){if(profile?.role!=='admin')return;const r=await db.from('leave_requests').update({status:s,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending').select('id').maybeSingle();if(r.error)say(r.error.message,'error');else if(!r.data){say('Antrag wurde bereits bearbeitet.','error');await leaves()}else{say('Antrag aktualisiert.','success');await Promise.all([balances(),leaves(),loadCalendar()])}}
+async function staff(){const r=await db.from('profiles').select('user_id,first_name,last_name,employee_number,annual_leave_days,active,role').order('last_name');if(r.error){$('peoplelist').textContent=r.error.message;return}people=r.data||[];$('adminstaff').textContent=people.filter(p=>p.active).length;$('peoplelist').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">'+people.map(p=>'<div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px;min-width:0"><div style="font-weight:700;margin-bottom:8px">'+esc(p.first_name)+' '+esc(p.last_name)+(p.user_id===user.id?' (Du)':'')+'</div><div style="font-size:14px;color:#64748b;line-height:1.7">Personalnummer: '+esc(p.employee_number||'–')+'<br>Urlaub/Jahr: '+esc(p.annual_leave_days)+'<br>Status: '+(p.active?'Aktiv':'Inaktiv')+'</div>'+'<div style="font-size:14px;margin-top:8px" id="state-'+esc(p.user_id)+'"></div>'+(p.user_id===user.id?'<div style="margin-top:12px;font-size:13px;color:#64748b">Dein Admin-Konto · geschützt</div>':'<button class="danger" style="margin-top:12px;width:100%" data-remove="'+esc(p.user_id)+'">Mitarbeiter entfernen</button>')+'</div>').join('')+'</div>';document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>removeEmployee(b.dataset.remove));$('empselect').innerHTML=people.filter(p=>p.active).map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.first_name)+' '+esc(p.last_name)+'</option>').join('');await loadCodeStatus()}
 
 async function removeEmployee(id){const p=people.find(x=>x.user_id===id);if(!p||id===user.id)return;if(!confirm('Mitarbeiter '+p.first_name+' '+p.last_name+' wirklich vollständig löschen? Dabei werden auch Login, Urlaubsanträge, Urlaubskonto und gespeicherte Lohn-PDFs entfernt.'))return;const buttons=[...document.querySelectorAll('[data-remove]')];buttons.forEach(b=>b.disabled=true);try{let sessionResult=await db.auth.getSession();let session=sessionResult.data?.session;if(!session||!session.access_token){const refreshed=await db.auth.refreshSession();if(refreshed.error||!refreshed.data?.session?.access_token)throw new Error('Deine Anmeldung ist abgelaufen. Bitte abmelden und erneut anmelden.');session=refreshed.data.session}const {data,error}=await db.functions.invoke('remove-employee',{body:{user_id:id},headers:{Authorization:'Bearer '+session.access_token}});if(error){let message=error.message;try{const detail=await error.context?.json?.();message=detail?.error||message}catch{}throw new Error(message)}if(!data?.ok)throw new Error(data?.error||'Mitarbeiter konnte nicht entfernt werden.');say('Mitarbeiter und Konto wurden vollständig entfernt.','success');await staff();await leaves();await payroll()}catch(err){say(err.message||'Entfernen fehlgeschlagen.','error')}finally{document.querySelectorAll('[data-remove]').forEach(b=>b.disabled=false)}}
 async function payroll(){const r=await db.from('payroll_documents').select('*').order('payroll_year',{ascending:false}).order('payroll_month',{ascending:false});if(r.error){$('pays').textContent='PDF-Liste konnte nicht geladen werden: '+r.error.message;return}const rows=r.data||[];$('paycount').textContent=rows.length;$('homedocs').textContent=rows.length;$('pays').innerHTML=rows.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">'+rows.map(x=>'<div style="border:1px solid #e2e8f0;border-radius:14px;padding:14px"><b>'+esc(String(x.payroll_month).padStart(2,'0')+'/'+x.payroll_year)+'</b><div style="margin:8px 0 12px;overflow-wrap:anywhere;color:#64748b;font-size:13px">'+esc(x.file_name)+'</div><button class="secondary" style="width:100%" data-download="'+esc(x.id)+'">PDF herunterladen</button></div>').join('')+'</div>':'<div class="empty">Noch keine Lohnabrechnungen.</div>';document.querySelectorAll('[data-download]').forEach(b=>b.onclick=()=>downloadPdf(b.dataset.download))}
@@ -270,9 +290,8 @@ function refreshInstallUI(){if(isInstalledApp()){installButton.textContent='App 
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;refreshInstallUI()});
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;refreshInstallUI();updateInfo.textContent='Autohaus Gossenns ist installiert.'});
 installButton.onclick=async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;refreshInstallUI();if(choice?.outcome==='accepted')installHelp.textContent='Installation gestartet.';return}if(/iphone|ipad|ipod/i.test(navigator.userAgent)){installHelp.textContent='Safari öffnen → Teilen (Quadrat mit Pfeil nach oben) → „Zum Home-Bildschirm“ → „Hinzufügen“. Danach über das neue G-Symbol starten.'}else{installHelp.textContent='Browser-Menü öffnen und „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen. Falls die Option fehlt, Seite in Chrome öffnen.'}};
-$('createaccount').onclick=()=>{$('accountinfo').classList.toggle('hidden');$('createaccount').textContent=$('accountinfo').classList.contains('hidden')?'Konto erstellen':'Hinweis schließen'};
 refreshInstallUI();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{installRegistration=await navigator.serviceWorker.register('/sw.js');await installRegistration.update().catch(()=>{});installRegistration.addEventListener('updatefound',()=>{const worker=installRegistration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)updateInfo.textContent='Update gefunden – wird automatisch aktiviert.'})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshingForUpdate||pending||sending||$("bulkrows").value)return;refreshingForUpdate=true;updateInfo.textContent='Neue Version geladen. App wird aktualisiert …';window.location.reload()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')installRegistration?.update().catch(()=>{})})}catch(err){updateInfo.textContent='Automatische Updates konnten gerade nicht geprüft werden.'}})}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{installRegistration=await navigator.serviceWorker.register('/sw.js');await installRegistration.update().catch(()=>{});installRegistration.addEventListener('updatefound',()=>{const worker=installRegistration.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)updateInfo.textContent='Update gefunden – wird automatisch aktiviert.'})});navigator.serviceWorker.addEventListener('controllerchange',()=>{updateInfo.textContent='Aktualisierung bereit. Beim nächsten Öffnen ist sie aktiv.'});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')installRegistration?.update().catch(()=>{})})}catch(err){updateInfo.textContent='Automatische Updates konnten gerade nicht geprüft werden.'}})}
 async function enablePush(){
  const out=$('pushmsg'),btn=$('enablepush');
  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){out.textContent='Push wird von diesem Browser nicht unterstützt. Bitte Chrome (Android) oder Safari (iPhone, App zum Home-Bildschirm hinzufügen) verwenden.';return}
@@ -302,7 +321,9 @@ async function enablePush(){
 }
 $('enablepush').onclick=enablePush;
 function screen(id){
-  for(const name of ['login','activation','inviteconfirm','app','userbar'])
+  $('startup').classList.add('hidden');
+  if(id==='login')hideCodes();
+  for(const name of ['login','codepanel','activation','inviteconfirm','app','userbar'])
     $(name).classList.toggle('hidden',name!==id && !(name==='userbar' && id==='app'));
 }
 function showPassword(account,mode){
@@ -312,7 +333,7 @@ function showPassword(account,mode){
   screen('activation');
   $('activationform').reset();
   $('activation').querySelector('h2').textContent=mode==='invite'?'Persönliches Passwort festlegen':mode==='change'?'Passwort ändern':'Passwort zurücksetzen';
-  $('activation').querySelector('p').textContent='Konto '+account.email+' · Mindestens 8 Zeichen. Gib das neue Passwort zweimal ein.';
+  $('activation').querySelector('p').textContent=('Konto '+(account.email?.endsWith('@zugang.gossenns.invalid')?'Nr. '+profile?.employee_number:account.email))+' · Mindestens 8 Zeichen. Gib das neue Passwort zweimal ein.';
   $('activatebtn').textContent='Passwort speichern und weiter';
   $('activationmsg').textContent='';
   $('cancelpassword').textContent=mode==='change'?'Abbrechen':'Zur Anmeldung';
@@ -407,8 +428,8 @@ $('loginform').onsubmit=async e=>{
   btn.disabled=true;
   $('loginmsg').textContent='Anmeldung …';
   try{
-    const r=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-    if(r.error){$('loginmsg').textContent='Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort oder nutze „Passwort vergessen?“. ';return}
+    const r=await db.auth.signInWithPassword({email:loginId($('email').value),password:$('password').value});
+    if(r.error){$('loginmsg').textContent='Anmeldung fehlgeschlagen. Prüfe Personalnummer oder E-Mail und Passwort oder nutze „Passwort vergessen?“. ';return}
     $('password').value='';
     user=r.data.user;
     localStorage.setItem('passwordLogin:'+user.id,'1');
@@ -421,74 +442,163 @@ $('logout').onclick=async()=>{user=null;await db.auth.signOut({scope:'local'});l
 
 
 
-let recoveryRequestInFlight=false,lastRecoveryRequestAt=0;$('forgot').onclick=async()=>{const btn=$('forgot'),email=$('email').value.trim(),out=$('loginmsg');if(!email||!$('email').checkValidity()){out.textContent='Bitte zuerst eine gültige E-Mail eintragen.';return}if(recoveryRequestInFlight)return;const now=Date.now();if(now-lastRecoveryRequestAt<60000){out.textContent='Bitte warte kurz, bevor du erneut eine Passwort-Mail anforderst.';return}recoveryRequestInFlight=true;lastRecoveryRequestAt=now;btn.disabled=true;const original=btn.textContent;btn.textContent='Anfrage läuft …';out.textContent='Passwort-Mail wird angefordert …';try{const r=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/?type=recovery'});out.textContent=r.error?(r.error.status===429?'Versandlimit erreicht. Bitte später erneut versuchen.':r.error.message):'Falls das Konto besteht, wurde eine E-Mail zum Zurücksetzen angefordert.'}catch(err){out.textContent=err?.message||'Die Anfrage ist fehlgeschlagen.'}finally{recoveryRequestInFlight=false;btn.disabled=false;btn.textContent=original}};
+let recoveryRequestInFlight=false,lastRecoveryRequestAt=0;$('forgot').onclick=async()=>{const btn=$('forgot'),email=$('email').value.trim(),out=$('loginmsg');if(email&&!email.includes('@'))return enterCode();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){out.textContent='Mit Personalnummer bitte beim Chef einen neuen Einmalcode holen und „Einmalcode eingeben“ wählen. Für E-Mail-Konten zuerst die E-Mail eintragen.';return}if(recoveryRequestInFlight)return;const now=Date.now();if(now-lastRecoveryRequestAt<60000){out.textContent='Bitte warte kurz, bevor du erneut eine Passwort-Mail anforderst.';return}recoveryRequestInFlight=true;lastRecoveryRequestAt=now;btn.disabled=true;const original=btn.textContent;btn.textContent='Anfrage läuft …';out.textContent='Passwort-Mail wird angefordert …';try{const r=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/?type=recovery'});out.textContent=r.error?(r.error.status===429?'Versandlimit erreicht. Bitte später erneut versuchen.':r.error.message):'Falls das Konto besteht, wurde eine E-Mail zum Zurücksetzen angefordert.'}catch(err){out.textContent=err?.message||'Die Anfrage ist fehlgeschlagen.'}finally{recoveryRequestInFlight=false;btn.disabled=false;btn.textContent=original}};
 
 $('start').onchange=$('end').onchange=()=>{const a=$('start').value,b=$('end').value;$('days').textContent='Arbeitstage: '+(a&&b&&b>=a?wd(a,b):'–')+' (Mo–Fr, Feiertage in Rheinland-Pfalz abgezogen.)'};
-$('leaveform').onsubmit=async e=>{e.preventDefault();const a=$('start').value,b=$('end').value,n=wd(a,b);if(!n||b<a)return say('Bitte gültigen Zeitraum wählen.','error');const r=await db.from('leave_requests').insert({company_id:profile.company_id,employee_id:user.id,start_date:a,end_date:b,days:n,reason:$('reason').value||null});if(r.error)return say(r.error.message,'error');say('Urlaubsantrag eingereicht.','success');e.target.reset();$('days').textContent='';await Promise.all([leaves(),loadCalendar()])};
+$('leaveform').onsubmit=async e=>{
+ e.preventDefault();
+ const form=e.target,btn=form.querySelector('button'),a=$('start').value,b=$('end').value,n=wd(a,b);
+ if(btn.disabled)return;
+ if(!n||b<a)return say('Bitte einen gültigen Zeitraum mit Arbeitstagen wählen.','error');
+ btn.disabled=true;
+ try{
+  const existing=await db.from('leave_requests').select('id').eq('employee_id',user.id).in('status',['pending','approved']).lte('start_date',b).gte('end_date',a).limit(1);
+  if(existing.error)throw existing.error;
+  if(existing.data.length)return say('Für diesen Zeitraum liegt schon ein offener oder genehmigter Antrag vor.','error');
+  const r=await db.from('leave_requests').insert({company_id:profile.company_id,employee_id:user.id,start_date:a,end_date:b,days:n,reason:$('reason').value||null});
+  if(r.error)throw r.error;
+  say('Urlaubsantrag eingereicht.','success');form.reset();$('days').textContent='';await Promise.allSettled([leaves(),loadCalendar()]);
+ }catch{say('Speicherung nicht bestätigt. Bitte erst die Anträge aktualisieren.','error')}
+ finally{btn.disabled=false}
+};
 $('uploadform').onsubmit=async e=>{e.preventDefault();if(profile.role!=='admin')return say('Nur Administratoren dürfen PDFs hochladen.','error');const form=e.target,btn=form.querySelector('button[type="submit"]')||form.querySelector('button'),emp=$('empselect').value,file=$('pdf').files[0],m=$('month').value;if(!emp||!file||!m)return say('Bitte Mitarbeiter, Monat und PDF auswählen.','error');if(!file.name.toLowerCase().endsWith('.pdf'))return say('Bitte eine PDF-Datei auswählen.','error');if(file.size>25*1024*1024)return say('Die PDF ist größer als 25 MB. Bitte eine kleinere Datei auswählen.','error');const signature=new TextDecoder().decode(await file.slice(0,5).arrayBuffer());if(signature!=='%PDF-')return say('Die Datei scheint keine gültige PDF zu sein.','error');const [y,mo]=m.split('-');if(y.length!==4||mo.length!==2||!Number.isInteger(Number(y))||!Number.isInteger(Number(mo))||Number(mo)<1||Number(mo)>12)return say('Ungültiger Abrechnungsmonat. Bitte Monat erneut auswählen.','error');const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const path=profile.company_id+'/'+emp+'/'+crypto.randomUUID()+'-'+safeName;btn.disabled=true;btn.textContent='PDF wird hochgeladen …';let uploaded=false;try{const u=await db.storage.from('payroll-pdfs').upload(path,file,{contentType:'application/pdf',upsert:false});if(u.error)throw u.error;uploaded=true;const r=await db.from('payroll_documents').insert({company_id:profile.company_id,employee_id:emp,payroll_year:+y,payroll_month:+mo,file_name:file.name,storage_path:path,uploaded_by:user.id});if(r.error)throw r.error;say('PDF wurde hochgeladen und dem Mitarbeiter zugeordnet.','success');form.reset();await payroll()}catch(err){if(uploaded)await db.storage.from('payroll-pdfs').remove([path]);say('PDF-Upload fehlgeschlagen: '+(err?.message||'Unbekannter Fehler'),'error')}finally{btn.disabled=false;btn.textContent='PDF hochladen'}};
-function employeeRow(values){
-  const [first_name,last_name,mail,employee_number,days]=values.map(v=>v.trim());
-  const annual_leave_days=Number(days),email=mail?.toLowerCase();
-  if(values.length!==5||!first_name||!last_name||!employee_number||!days||
-     first_name.length>100||last_name.length>100||employee_number.length>64||
-     !email||email.length>254||!/^\S+@[^@\s]+\.[^@\s]+$/.test(email)||email.split('@').length!==2||
-     !Number.isInteger(annual_leave_days)||annual_leave_days<0||annual_leave_days>60)
-    throw Error('Bitte Name, E-Mail, Personalnummer und Urlaubstage (0–60) prüfen.');
-  return {first_name,last_name,email,employee_number,annual_leave_days};
+const numberFormat=/^[A-Z0-9][A-Z0-9-]{0,31}$/;
+function loginId(value){
+ const id=value.trim();
+ return id.includes('@')?id:'personal-'+id.toLowerCase()+'@zugang.gossenns.invalid';
 }
-const sentEmails=new Set(),sentNumbers=new Set();
+async function access(body){
+ const {data,error}=await db.functions.invoke('employee-access',{body});
+ if(error||!data?.ok){
+   let message=data?.error;
+   try{message=(await error.context.json()).error||message}catch{}
+   throw Error(message||'Dienst gerade nicht erreichbar. Bitte Verbindung und Status prüfen.');
+ }
+ return data;
+}
+function enterCode(){
+ const id=$('email').value.trim().toUpperCase();
+ $('accessnumber').value=numberFormat.test(id)?id:'';
+ $('accessmsg').textContent='';
+ $('startup').classList.add('hidden');$('login').classList.add('hidden');
+ $('codepanel').classList.remove('hidden');
+}
+$('createaccount').onclick=enterCode;
+$('backlogin').onclick=()=>{
+ $('codeform').reset();
+ screen('login');
+};
+$('codeform').onsubmit=async e=>{
+ e.preventDefault();
+ const number=$('accessnumber').value.trim().toUpperCase(),code=$('accesscode').value.replace(/[\s-]/g,'').toUpperCase();
+ const password=$('accesspassword').value,out=$('accessmsg'),btn=$('accesssave');
+ if(btn.disabled)return;
+ if(!numberFormat.test(number)||!(/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{20}$/.test(code))){out.textContent='Bitte Personalnummer und alle 20 Zeichen des Codes prüfen.';return}
+ if(password.trim().length<10||new TextEncoder().encode(password).length>72){out.textContent='Mindestens 10 Zeichen, höchstens 72 Bytes.';return}
+ if(password!==$('accessrepeat').value){out.textContent='Die Passwörter stimmen nicht überein.';return}
+ btn.disabled=$('backlogin').disabled=true;
+ out.textContent='Zugang wird eingerichtet …';
+ let saved=false;
+ try{
+  await access({action:'redeem',number,code,password});
+  saved=true;
+  $('codeform').reset();$('email').value=number;$('password').value='';
+  const r=await db.auth.signInWithPassword({email:loginId(number),password});
+  if(r.error)throw r.error;
+  user=r.data.user;
+  await startApp();
+ }catch(err){
+  if(saved){screen('login');$('loginmsg').textContent='Passwort gespeichert. Bitte mit deiner Personalnummer und deinem Passwort anmelden.'}
+  else out.textContent=err.message;
+ }finally{btn.disabled=$('backlogin').disabled=false}
+};
 let sending=false;
-async function inviteRows(batch){
-  if(sending||profile?.role!=='admin')return;
-  const out=$(batch?'bulkmsg':'empmsg'),input=$('bulkrows');
-  const raw=batch?input.value.split(/\r?\n/).filter(s=>s.trim()):[null];
-  const rows=[],numbers=new Set([...sentNumbers,...people.map(p=>String(p.employee_number??'').trim().toLowerCase())]),emails=new Set(sentEmails);
-  out.className='error';
-  try{
-    if(!raw.length)throw Error('Bitte Mitarbeiter eintragen.');
-    for(const line of raw){
-      const row=employeeRow(batch?line.split(/[;\t]/):['empfirst','emplast','empemail','empnumber','empleave'].map(id=>$(id).value));
-      const key=row.employee_number.toLowerCase();
-      if(numbers.has(key)||emails.has(row.email)||row.email===user.email?.toLowerCase())throw Error('E-Mail oder Personalnummer bereits verwendet. Bestehende Konten können „Passwort vergessen?“ nutzen.');
-      numbers.add(key);emails.add(row.email);rows.push(row);
-    }
-  }catch(err){out.textContent=(batch?'Zeile '+(rows.length+1)+' · ':'')+err.message;return}
-  if(batch&&!confirm(rows.length+' Einladungen der Reihe nach senden?'))return;
-  sending=true;
-  const controls=document.querySelectorAll('#employeeform input,#empcreate,#bulksend,#bulkrows');
-  controls.forEach(el=>el.disabled=true);
-  let done=0;
-  try{
-    for(const row of rows){
-      out.className='muted';
-      out.textContent='Anfrage '+(done+1)+' von '+rows.length+' · '+row.first_name+' '+row.last_name;
-      const {data,error}=await db.functions.invoke('invite-employee',{body:row});
-      if(error||!data?.ok){
-        let detail=data;
-        try{detail=await error.context.json()}catch{}
-        throw Error(error?.context?.status===429||detail?.code==='EMAIL_RATE_LIMIT'?'Versandlimit erreicht. Bitte später fortsetzen.':detail?.error||'Versand unklar. Bitte zuerst die Mitarbeiterliste prüfen.');
-      }
-      sentEmails.add(row.email);sentNumbers.add(row.employee_number.toLowerCase());
-      done++;
-      if(batch)input.value=raw.slice(done).join('\n');
-      else $('employeeform').reset();
-      out.className='success';
-      out.textContent=(batch?done+' von '+rows.length+' bearbeitet. ':'')+
-        (data.action==='invited'?'Einladung zum Versand angenommen.':data.action==='invite_resent'?'Aktivierungslink erneut angefordert.':'Bestehendes Konto · Passwort-Link angefordert.');
-      if(data.action!=='invited'&&done<rows.length){out.textContent+=' Bitte vor dem Fortsetzen prüfen.';break}
-    }
-  }catch(err){
-    out.className='error';
-    out.textContent=(batch?done+' von '+rows.length+' bearbeitet. Offene Zeilen bleiben im Feld. ':'')+err.message;
-  }finally{
-    try{if(done)await staff()}catch{out.textContent+=' Mitarbeiterliste bitte neu laden.'}
-    controls.forEach(el=>el.disabled=false);sending=false;
+function reveal(row,data){
+ const entry=document.createElement('article');
+ entry.className='codecard';
+ const label=document.createElement('b'),secret=document.createElement('code'),info=document.createElement('small'),hide=document.createElement('button');
+ label.textContent=row.first_name+' '+row.last_name+' · Nr. '+row.employee_number;
+ secret.textContent=data.code;secret.hidden=true;const toggle=document.createElement('button');toggle.textContent='Code anzeigen';toggle.onclick=()=>{const show=secret.hidden;document.querySelectorAll('#codecards code').forEach(el=>el.hidden=true);document.querySelectorAll('#codecards .reveal').forEach(el=>el.textContent='Code anzeigen');secret.hidden=!show;toggle.textContent=show?'Code verdecken':'Code anzeigen'};toggle.className='reveal';
+ info.textContent='Einmal gültig bis '+new Date(data.expires_at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})+' Uhr';
+ hide.textContent='Ausblenden';hide.className='secondary';
+ hide.onclick=()=>{entry.remove();if(!$('codecards').children.length)$('codebox').classList.add('hidden')};
+ entry.append(label,toggle,secret,info,hide);
+ $('codecards').append(entry);$('codebox').classList.remove('hidden');
+}
+function hideCodes(){$('codecards').textContent='';$('codebox').classList.add('hidden')}
+$('hidecodes').onclick=hideCodes;
+window.addEventListener('pagehide',hideCodes);
+let clearTimer;
+function scheduleClear(){clearTimeout(clearTimer);clearTimer=setTimeout(hideCodes,600000)}
+async function replaceCode(p){
+ if(sending||!confirm('Identität persönlich geprüft? Neuen Code für '+p.first_name+' '+p.last_name+' (Nr. '+p.employee_number+') ausgeben? Ein bisheriger Code verfällt.'))return;
+ sending=true;
+ try{
+  const data=await access({action:'replace',number:p.employee_number,employee_id:p.user_id});
+  hideCodes();reveal(p,data);scheduleClear();$('codebox').scrollIntoView();await staff();
+ }catch(err){alert(err.message)}finally{sending=false}
+}
+async function loadCodeStatus(){
+ const note=$('statusnote');
+ note.textContent='';
+ try{
+  const {entries}=await access({action:'status',number:'0'});
+  const byId=new Map(entries.map(x=>[x.employee_id,x]));
+  for(const p of people){
+   const el=$('state-'+p.user_id);
+   if(!el||p.role!=='employee'||!p.active)continue;
+   const state=byId.get(p.user_id);
+   el.textContent=!state?'Bestehendes Konto':state.claimed_at?
+    (state.activated_at&&Date.parse(state.activated_at)>=Date.parse(state.claimed_at)?'Passwort eingerichtet':'Code eingelöst · Anmeldung prüfen'):
+    (Date.parse(state.expires_at)>Date.now()?(state.activated_at?'Ersatzcode ausgegeben':'Freischaltung offen'):'Code abgelaufen');
+   if(p.employee_number){
+    const button=document.createElement('button');
+    button.className='secondary';button.textContent='Neuen Einmalcode ausgeben';button.style.marginTop='8px';
+    button.onclick=()=>replaceCode(p);el.append(document.createElement('br'),button);
+   }
   }
+ }catch{note.textContent='Zugangsstatus gerade nicht verfügbar. Bitte Liste aktualisieren.'}
+}
+$('refreshstaff').onclick=staff;
+async function inviteRows(batch){
+ if(sending||profile?.role!=='admin')return;
+ const out=$(batch?'bulkmsg':'empmsg'),input=$('bulkrows');
+ const raw=batch?input.value.split(/\r?\n/).filter(s=>s.trim()):[null];
+ const rows=[],numbers=new Set(people.map(p=>String(p.employee_number??'').trim().toUpperCase()));
+ out.className='error';
+ if(!raw.length){out.textContent='Bitte Mitarbeiter eintragen.';return}
+ for(const line of raw){
+  const values=(batch?line.split(/[;\t]/):['empfirst','emplast','empnumber','empleave'].map(id=>$(id).value)).map(v=>v.trim());
+  const [first_name,last_name,num,days]=values,employee_number=num?.toUpperCase(),annual_leave_days=Number(days);
+  const label=batch?'Zeile '+(rows.length+1)+' · ':'';
+  if(values.length!==4||!first_name||!last_name||first_name.length>100||last_name.length>100||!numberFormat.test(employee_number||'')||!days||!Number.isInteger(annual_leave_days)||annual_leave_days<0||annual_leave_days>60){
+   out.textContent=label+'Bitte Namen, Personalnummer (Buchstaben, Ziffern, Bindestrich) und Urlaubstage (0–60) prüfen.';return
+  }
+  if(numbers.has(employee_number)){out.textContent=label+'Personalnummer '+employee_number+' schon vergeben. Bestehende Konten findest du unten.';return}
+  numbers.add(employee_number);rows.push({first_name,last_name,employee_number,annual_leave_days});
+ }
+ if(batch&&!confirm(rows.length+' Mitarbeiterkonten anlegen und persönliche Codes anzeigen?'))return;
+ sending=true;
+ const controls=document.querySelectorAll('#employeeform input,#empcreate,#bulksend,#bulkrows');
+ controls.forEach(el=>el.disabled=true);
+ let done=0;
+ try{
+  for(const row of rows){
+   out.className='muted';out.textContent='Konto '+(done+1)+' von '+rows.length+' wird angelegt …';
+   const data=await access({...row,number:row.employee_number,action:'create'});
+   reveal(row,data);scheduleClear();done++;
+   if(batch)input.value=raw.slice(done).join('\n');else $('employeeform').reset();
+   out.className='success';out.textContent=done+' von '+rows.length+' angelegt. Code unten persönlich übergeben.';
+  }
+ }catch(err){out.className='error';out.textContent=done+' von '+rows.length+' angelegt. '+err.message}
+ finally{
+  try{await staff()}catch{out.textContent+=' Bitte Mitarbeiterliste aktualisieren.'}
+  controls.forEach(el=>el.disabled=false);sending=false;
+ }
 }
 $('employeeform').onsubmit=e=>{e.preventDefault();return inviteRows(false)};
 $('bulksend').onclick=()=>inviteRows(true);
-
-function openTab(tab){const b=document.querySelector('[data-tab="'+tab+'"]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===tab));if(tab==='calendar')loadCalendar();if(tab==='time')loadWorktime();if(tab==='messages')loadMessages();window.scrollTo({top:0,behavior:'smooth'})}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openTab(b.dataset.go));
+function openTab(tab){if(tab!=='people'&&sending){alert('Bitte zuerst die Anlage der Konten abschließen.');return}if(tab!=='people')hideCodes();if(tab==='people'&&profile?.role==='admin')staff();const b=document.querySelector('[data-tab="'+tab+'"]');if(!b||b.classList.contains('hidden'))return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===tab));if(tab==='calendar')loadCalendar();if(tab==='time')loadWorktime();if(tab==='messages')loadMessages();window.scrollTo({top:0,behavior:'smooth'})}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openTab(b.dataset.go));
 $('reloadleave').onclick=leaves;$('reloadpay').onclick=payroll;$('clockin').onclick=clockIn;$('clockout').onclick=clockOut;$('reloadtime').onclick=loadWorktime;$('messageform').onsubmit=postMessage;$('reloadmessages').onclick=loadMessages;$('adminpeople').onclick=()=>document.querySelector('[data-tab=people]').click();$('adminleave').onclick=()=>document.querySelector('[data-tab=leave]').click();
 $('calprev').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);renderCalendar()};
 $('calnext').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);renderCalendar()};
@@ -512,6 +622,12 @@ async function boot(){
     return showPassword(user,'invite');
   await startApp();
 }
+function connection(){
+ const offline=navigator.onLine===false;
+ $('offline').classList.toggle('hidden',!offline);
+ $('offline').textContent=offline?'Offline · Die Anzeige kann veraltet sein. Zum Speichern bitte wieder verbinden.':'';
+}
+window.addEventListener('offline',connection);window.addEventListener('online',connection);connection();
 boot().catch(()=>{if(pending)badLink();else{screen('login');$('loginmsg').textContent='Verbindung fehlgeschlagen. Bitte Seite neu laden.'}});
 
 </script></body></html>
