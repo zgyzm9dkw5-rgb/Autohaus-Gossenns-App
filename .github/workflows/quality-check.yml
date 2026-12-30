@@ -32,3 +32,5 @@ jobs:
           node tests/leave-admin-ui.mjs index.html
       - name: Test payroll Storage configuration guard
         run: node tests/local/payroll-bucket-tests.mjs
+      - name: Test update confirmation and busy-state guard
+        run: node tests/update-guard.mjs index.html
