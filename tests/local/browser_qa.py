@@ -112,7 +112,7 @@ def logout(p):
     with p.expect_navigation(wait_until="domcontentloaded",timeout=10000):click(p,"logout")
     visible(p,"login")
 def choosepw(p,pw):fill(p,"newpassword",pw);fill(p,"confirmpassword",pw);click(p,"activatebtn")
-def login(p,email,pw):visible(p,"login");fill(p,"email",email);fill(p,"password",pw);p.locator("#loginform button").click()
+def login(p,email,pw):visible(p,"login");fill(p,"email",email);fill(p,"password",pw);p.locator("#loginform button:not([type=button])").click()
 def go(p,fragment=""):p.goto(ORIGIN+"/"+fragment,wait_until="domcontentloaded")
 def test(name,fn,results):
     try:fn();print("PASS",name,flush=True);results.append((name,True))

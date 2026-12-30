@@ -59,7 +59,7 @@ if(baseline){
 }
 
 const mockReview=`const state={row:{id:'req',status:'pending'},log:[],refresh:0,buttons:[{disabled:false}]},user={id:'boss'},profile={role:'admin'};
-const say=(t,c)=>state.log.push([t,c]); const balances=async()=>state.refresh++,leaves=balances,loadCalendar=balances;
+const say=(t,c)=>state.log.push([t,c]); const balances=async()=>state.refresh++,leaves=balances,loadCalendar=balances,refreshClock=balances,loadHeadline=balances;
 const document={querySelectorAll:()=>state.buttons};
 const db={from(){let changes,conditions=[];const q={update(c){changes=c;return q},eq(k,v){conditions.push([k,v]);return q},select(){return q},maybeSingle(){if(conditions.every(([k,v])=>state.row[k]===v)){Object.assign(state.row,changes);return Promise.resolve({data:{id:state.row.id}})}return Promise.resolve({data:null})},then(resolve){if(conditions.every(([k,v])=>state.row[k]===v))Object.assign(state.row,changes);resolve({data:null})}};return q}};`;
 const runReview=new Function(`return (async()=>{${mockReview}${reviewFunction};await review('req','approved');await review('req','rejected');await review('missing','approved');if(state.row.status!=='approved')throw Error('Second review overwrote approval');state.row={id:'fresh',status:'pending'};await review('fresh','cancelled');profile.role='employee';await review('fresh','rejected');return state;})()`);

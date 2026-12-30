@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#17212d"/>
-<rect x="22" y="22" width="468" height="468" rx="92" fill="none" stroke="#087cf0" stroke-width="14"/>
-<path d="M92 310 160 170h55l68 140h-55l-12-28h-59l-12 28zm82-69h27l-13-34z" fill="#fff"/>
-<path d="M291 170h52v94q0 17 17 17t17-17v-94h52v98q0 48-69 48t-69-48z" fill="#fff"/>
-<text x="256" y="390" font-family="Arial,sans-serif" font-size="46" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="3">GOSSENNS</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 48 48" role="img" aria-label="Autohaus Gossenns"><rect width="48" height="48" rx="14" fill="#102d40"/><path d="M37 15H20L11 24L16 33H31L37 23H24" stroke="white" fill="none" stroke-width="4" stroke-linejoin="round"/><path d="M11 15H16L11 20H6Z" fill="#ffce91"/></svg>

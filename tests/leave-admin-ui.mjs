@@ -8,7 +8,7 @@ const start=src.indexOf('let leaveAdminRevision=0'),end=src.indexOf('async funct
 assert(start>=0&&end>start,'missing admin entitlement UI code');
 const code=src.slice(start,end);
 const mock=`
-const ids=['leaveadminpanel','leaveadminemployee','leaveadminyear','leaveadminentitlement','leaveadmincarryover','leaveadminsave','leaveadminmsg','leaveadminform'];
+const ids=['leaveadminpanel','leaveadminemployee','leaveadminyear','leaveadminentitlement','leaveadmincarryover','leaveadminsave','leaveadminreload','leaveadminmsg','leaveadminform'];
 const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',textContent:'',disabled:false,innerHTML:'',hidden:false}]));
 nodes.leaveadminpanel.classList={toggle(_cls,value){nodes.leaveadminpanel.hidden=value}};
 const $=id=>nodes[id];const esc=v=>String(v??'').replace(/[<>"&']/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;','&':'&amp;',"'":'&#39;'})[c]);
@@ -28,17 +28,18 @@ assert.equal(nodes.leaveadminsave.disabled,true);
 nodes.leaveadminemployee.value='a';nodes.leaveadminyear.value='2027';await loadLeaveAdmin();
 assert.equal(nodes.leaveadminentitlement.value,30);assert.equal(nodes.leaveadmincarryover.value,0);assert.equal(nodes.leaveadminsave.disabled,false);
 nodes.leaveadminentitlement.value='28.5';nodes.leaveadmincarryover.value='2.5';
+const beforeRefresh=state.reads.length;renderLeaveAdmin();await loadLeaveAdmin();assert.equal(state.reads.length,beforeRefresh);assert.equal(nodes.leaveadminentitlement.value,'28.5');assert.equal(nodes.leaveadmincarryover.value,'2.5');
 await saveLeaveAdmin({preventDefault(){}});
 assert.deepEqual(state.rpcCalls[0],{name:'set_leave_balance',params:{p_employee_id:'a',p_year:2027,p_entitlement:28.5,p_carryover:2.5}});
 assert.equal(nodes.leaveadminmsg.textContent,'Urlaubskonto für 2027 gespeichert.');
 assert.equal(nodes.leaveadminsave.disabled,false);
-state.existing['a:2027']={entitlement:29.5,carryover:1.5};await loadLeaveAdmin();
+state.existing['a:2027']={entitlement:29.5,carryover:1.5};await loadLeaveAdmin(true);
 assert.equal(nodes.leaveadminentitlement.value,29.5);assert.equal(nodes.leaveadmincarryover.value,1.5);
 nodes.leaveadminentitlement.value='29.3';await saveLeaveAdmin({preventDefault(){}});
 assert.equal(state.rpcCalls.length,1);assert(nodes.leaveadminmsg.textContent.includes('halben'));
 nodes.leaveadminentitlement.value='29.5';nodes.leaveadminyear.value='2028';await saveLeaveAdmin({preventDefault(){}});
 assert.equal(state.rpcCalls.length,1);assert(nodes.leaveadminmsg.textContent.includes('neu laden'));
-state.delay=true;nodes.leaveadminyear.value='2027';nodes.leaveadminemployee.value='a';const first=loadLeaveAdmin();
+state.delay=true;nodes.leaveadminyear.value='2027';nodes.leaveadminemployee.value='a';const first=loadLeaveAdmin(true);
 nodes.leaveadminemployee.value='b';const second=loadLeaveAdmin();state.defers.b({data:{entitlement:24,carryover:3}});await second;state.defers.a({data:{entitlement:12,carryover:0}});await first;
 assert.equal(nodes.leaveadminentitlement.value,24);assert.equal(nodes.leaveadmincarryover.value,3);assert.equal(leaveAdminLoaded.id,'b');state.delay=false;
 nodes.leaveadminemployee.value='boss';await loadLeaveAdmin();state.rpcError=true;await saveLeaveAdmin({preventDefault(){}});
@@ -46,6 +47,6 @@ assert(nodes.leaveadminmsg.textContent.includes('nicht gespeichert'));assert.equ
 state.rpcError=false;await saveLeaveAdmin({preventDefault(){}});assert.equal(state.balances,1);
 profile.role='employee';renderLeaveAdmin();assert.equal(nodes.leaveadminpanel.hidden,true);
 const previous=state.rpcCalls.length;await saveLeaveAdmin({preventDefault(){}});assert.equal(state.rpcCalls.length,previous);
-console.log('PASS entitlement UI: active staff selection, escaped name, default and stored year amount, half-day save payload, invalid fraction, stale selection and response guards, errors/retry, self-refresh, employee denied.');
+console.log('PASS entitlement UI: active staff selection, escaped name, default and stored year amount, half-day save payload, invalid fraction, stale selection and response guards, draft preservation on refresh, errors/retry, self-refresh, employee denied.');
 `;
 await new Function('assert',`return(async()=>{${mock}${code}${exercise}})()`)(assert);
